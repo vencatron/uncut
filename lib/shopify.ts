@@ -13,7 +13,9 @@ const STORE_URL = "https://uncut-packaging.myshopify.com";
  */
 export function slimProduct(product: ShopifyProduct): SlimProduct {
   const firstImage = product.images[0];
-  const availableVariants = product.variants.filter((v) => v.available !== false);
+  const availableVariants = product.variants.filter(
+    (v) => v.available !== false,
+  );
   const prices = availableVariants
     .map((v) => parseFloat(v.price))
     .filter((p) => p > 0);
@@ -49,18 +51,73 @@ export function slimCollection(
 async function safeFetch<T>(url: string, fallback: T): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
+
   try {
     const res = await fetch(url, {
       next: { revalidate: 3600 },
       signal: controller.signal,
     });
+
     if (!res.ok) return fallback;
+
     return (await res.json()) as T;
   } catch {
     return fallback;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Label products are identified by Shopify product type or an exact "Labels"
+ * tag. A "Care Label" tag on ribbon is not a labels catalog item.
+ */
+export function isLabelProduct(product: ShopifyProduct): boolean {
+  const type = (product.product_type || "").trim().toLowerCase();
+
+  if (type === "labels") return true;
+
+  return (product.tags || []).some(
+    (tag) => tag.trim().toLowerCase() === "labels",
+  );
+}
+
+export async function getAllProducts(): Promise<ShopifyProduct[]> {
+  const products: ShopifyProduct[] = [];
+
+  for (let page = 1; page <= 20; page += 1) {
+    const data = await safeFetch<{ products: ShopifyProduct[] }>(
+      `${STORE_URL}/products.json?limit=250&page=${page}`,
+      { products: [] },
+    );
+
+    products.push(...data.products);
+    if (data.products.length < 250) break;
+  }
+
+  return products;
+}
+
+export interface RemoteCollection {
+  handle: string;
+  title: string;
+  description: string;
+}
+
+export async function getRemoteCollections(): Promise<RemoteCollection[]> {
+  const data = await safeFetch<{
+    collections: { handle: string; title: string; description?: string }[];
+  }>(`${STORE_URL}/collections.json?limit=250`, { collections: [] });
+
+  return data.collections
+    .filter(
+      (collection) => collection.handle && collection.handle !== "frontpage",
+    )
+    .map((collection) => ({
+      handle: collection.handle,
+      title: collection.title,
+      description: collection.description ?? "",
+    }));
 }
 
 export async function getCollectionProducts(
@@ -70,6 +127,12 @@ export async function getCollectionProducts(
     `${STORE_URL}/collections/${handle}/products.json?limit=250`,
     { products: [] },
   );
+
+  if (handle === "labels" && data.products.length === 0) {
+    const products = await getAllProducts();
+
+    return products.filter(isLabelProduct);
+  }
 
   return data.products;
 }
@@ -111,7 +174,7 @@ export const COLLECTIONS: {
     handle: "ribbon",
     label: "TTR Ribbon",
     description:
-      "Thermal transfer ribbons for barcode printing — wax, wax-resin, and full resin.",
+      "Thermal transfer overprint ribbons for barcode printing — wax, wax-resin, and full resin.",
   },
   {
     handle: "labels",
@@ -121,27 +184,62 @@ export const COLLECTIONS: {
   },
 ];
 
-export async function getProductByHandle(handle: string): Promise<ShopifyProduct | null> {
-  const data = await safeFetch<{ product: ShopifyProduct | null }>(
-    `${STORE_URL}/products/${handle}.json`,
-    { product: null },
-  );
-  return data.product;
+export async function getProductByHandle(
+  handle: string,
+): Promise<ShopifyProduct | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const res = await fetch(
+      `${STORE_URL}/products/${encodeURIComponent(handle)}.json`,
+      {
+        redirect: "manual",
+        next: { revalidate: 3600 },
+        signal: controller.signal,
+      },
+    );
+
+    // Renamed handles 404 on the JSON endpoint. Callers resolve the HTML redirect.
+    if (res.status >= 300 && res.status < 400) return null;
+    if (!res.ok) return null;
+
+    const data = (await res.json()) as { product: ShopifyProduct | null };
+
+    if (!data.product || data.product.handle !== handle) return null;
+
+    return data.product;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-export async function getCategoryForProduct(productId: number): Promise<{ handle: string; label: string } | null> {
+export async function getCategoryForProduct(
+  productId: number,
+): Promise<{ handle: string; label: string } | null> {
   for (const col of COLLECTIONS) {
     const products = await getCollectionProducts(col.handle);
+
     if (products.some((p) => p.id === productId)) {
       return { handle: col.handle, label: col.label };
     }
   }
+
   return null;
 }
+
+let categorizedCache: { expires: number; data: ProductCollection[] } | null =
+  null;
 
 export async function getAllCategorizedProducts(): Promise<
   ProductCollection[]
 > {
+  if (categorizedCache && categorizedCache.expires > Date.now()) {
+    return categorizedCache.data;
+  }
+
   const results = await Promise.all(
     COLLECTIONS.map(async (col) => ({
       handle: col.handle,
@@ -149,6 +247,8 @@ export async function getAllCategorizedProducts(): Promise<
       products: await getCollectionProducts(col.handle),
     })),
   );
+
+  categorizedCache = { expires: Date.now() + 60_000, data: results };
 
   return results;
 }

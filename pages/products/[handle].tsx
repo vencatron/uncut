@@ -12,10 +12,12 @@ import DefaultLayout from "@/layouts/default";
 import { siteConfig } from "@/config/site";
 import {
   getAllCategorizedProducts,
+  getAllProducts,
   getProductByHandle,
   getAvailableVariantCount,
 } from "@/lib/shopify";
-import { createCheckoutUrl } from "@/lib/shopify-storefront";
+import { createCheckoutUrl, getProductSeo } from "@/lib/shopify-storefront";
+import { breadcrumbJsonLd, productJsonLd } from "@/lib/seo";
 import { getRecommendations, RecommendedProduct } from "@/lib/recommendations";
 import { ShopifyProduct, ShopifyVariant } from "@/types";
 
@@ -25,11 +27,15 @@ interface ProductDetailProps {
   categoryLabel: string;
   recommendations: RecommendedProduct[];
   sanitizedBodyHtml: string;
+  pageTitle: string;
+  pageDescription: string;
 }
 
 function formatPrice(price: string): string {
   const num = parseFloat(price);
+
   if (isNaN(num) || num <= 0) return "";
+
   return `$${num % 1 === 0 ? num.toFixed(0) : num.toFixed(2)}`;
 }
 
@@ -43,9 +49,11 @@ function findVariant(
   return product.variants.find((v) =>
     product.options.every((opt, i) => {
       const selected = selectedOptions[opt.name];
+
       // Skip options that aren't tracked (e.g. hidden "Title" option)
       if (!selected) return true;
       const key = `option${i + 1}` as "option1" | "option2" | "option3";
+
       return v[key] === selected;
     }),
   );
@@ -57,6 +65,8 @@ export default function ProductDetailPage({
   categoryLabel,
   recommendations,
   sanitizedBodyHtml,
+  pageTitle,
+  pageDescription,
 }: ProductDetailProps) {
   const img = product.images[0]?.src;
   const variantCount = getAvailableVariantCount(product);
@@ -76,6 +86,7 @@ export default function ProductDetailPage({
     if (firstAvailable && product.options) {
       product.options.forEach((opt, i) => {
         const key = `option${i + 1}` as "option1" | "option2" | "option3";
+
         if (firstAvailable[key]) defaults[opt.name] = firstAvailable[key]!;
       });
     }
@@ -99,10 +110,12 @@ export default function ProductDetailPage({
 
     try {
       const checkoutUrl = await createCheckoutUrl(selectedVariant.id, quantity);
+
       window.location.href = checkoutUrl;
     } catch (err) {
       console.error("Checkout error:", err);
       const message = err instanceof Error ? err.message : "Unknown error";
+
       setError(`Checkout failed: ${message}`);
       setLoading(false);
     }
@@ -110,8 +123,22 @@ export default function ProductDetailPage({
 
   return (
     <DefaultLayout
-      description={`Shop ${product.title} from ${product.vendor || "Uncut Packaging"}. ${categoryLabel} and PPE supplies.`}
-      title={product.title}
+      canonicalPath={`/products/${product.handle}`}
+      description={pageDescription}
+      image={img}
+      jsonLd={[
+        breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Products", path: "/products" },
+          ...(categoryHandle
+            ? [{ name: categoryLabel, path: `/collections/${categoryHandle}` }]
+            : []),
+          { name: product.title, path: `/products/${product.handle}` },
+        ]),
+        productJsonLd(product, pageDescription, `/products/${product.handle}`),
+      ]}
+      ogType="product"
+      title={pageTitle}
     >
       {/* Background */}
       <div aria-hidden className="fixed inset-0 -z-20 bg-[#FAFAF9]" />
@@ -121,7 +148,10 @@ export default function ProductDetailPage({
 
       {/* Breadcrumb */}
       <nav className="pt-6 pb-2 flex flex-wrap items-center gap-1 text-xs font-semibold uppercase tracking-wider text-default-400">
-        <NextLink className="hover:text-primary transition-colors py-2 inline-flex items-center" href="/">
+        <NextLink
+          className="hover:text-primary transition-colors py-2 inline-flex items-center"
+          href="/"
+        >
           Home
         </NextLink>
         <span>/</span>
@@ -132,14 +162,20 @@ export default function ProductDetailPage({
           Products
         </NextLink>
         <span>/</span>
-        <NextLink
-          className="hover:text-primary transition-colors py-2 inline-flex items-center"
-          href={`/products?category=${categoryHandle}`}
-        >
-          {categoryLabel}
-        </NextLink>
-        <span>/</span>
-        <span className="text-foreground truncate max-w-[120px] sm:max-w-none py-2 inline-flex items-center">{product.title}</span>
+        {categoryHandle ? (
+          <>
+            <NextLink
+              className="hover:text-primary transition-colors py-2 inline-flex items-center"
+              href={`/collections/${categoryHandle}`}
+            >
+              {categoryLabel}
+            </NextLink>
+            <span>/</span>
+          </>
+        ) : null}
+        <span className="text-foreground truncate max-w-[120px] sm:max-w-none py-2 inline-flex items-center">
+          {product.title}
+        </span>
       </nav>
 
       {/* Product Detail */}
@@ -165,25 +201,26 @@ export default function ProductDetailPage({
 
           {/* Info */}
           <div className="flex flex-col gap-5">
-            {/* Category + vendor */}
-            <div className="flex items-center gap-3">
-              <Chip
-                as={NextLink}
-                className="text-[10px] font-semibold uppercase tracking-widest cursor-pointer"
-                color="primary"
-                href={`/products?category=${categoryHandle}`}
-                radius="none"
-                size="md"
-                variant="bordered"
-              >
-                {categoryLabel}
-              </Chip>
-              {product.vendor && (
-                <span className="text-xs font-semibold uppercase tracking-widest text-default-400">
-                  {product.vendor}
-                </span>
-              )}
-            </div>
+            {/* Category */}
+            {categoryLabel ? (
+              <div className="flex items-center gap-3">
+                <Chip
+                  as={NextLink}
+                  className="text-[10px] font-semibold uppercase tracking-widest cursor-pointer"
+                  color="primary"
+                  href={
+                    categoryHandle
+                      ? `/collections/${categoryHandle}`
+                      : "/products"
+                  }
+                  radius="none"
+                  size="md"
+                  variant="bordered"
+                >
+                  {categoryLabel}
+                </Chip>
+              </div>
+            ) : null}
 
             {/* Title */}
             <h1 className="text-2xl md:text-3xl font-bold uppercase tracking-wide text-foreground leading-snug">
@@ -284,16 +321,19 @@ export default function ProductDetailPage({
               <Button
                 className="font-semibold uppercase tracking-wider flex-1"
                 color="primary"
-                isDisabled={!selectedVariant || selectedVariant.available === false}
+                isDisabled={
+                  !selectedVariant || selectedVariant.available === false
+                }
                 isLoading={loading}
                 radius="none"
                 size="lg"
                 onPress={handlePurchase}
               >
-                {selectedVariant && selectedVariant.available !== false ? "Purchase" : "Unavailable"}
+                {selectedVariant && selectedVariant.available !== false
+                  ? "Purchase"
+                  : "Unavailable"}
               </Button>
               <Button
-                isExternal
                 as={Link}
                 className="font-semibold uppercase tracking-wider flex-1 border-default-400 text-foreground hover:border-primary hover:text-primary"
                 href={siteConfig.links.contact}
@@ -306,9 +346,7 @@ export default function ProductDetailPage({
             </div>
 
             {/* Error */}
-            {error && (
-              <p className="text-sm text-danger">{error}</p>
-            )}
+            {error && <p className="text-sm text-danger">{error}</p>}
           </div>
         </div>
       </section>
@@ -380,22 +418,12 @@ export default function ProductDetailPage({
 }
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  const categories = await getAllCategorizedProducts();
-  const handles: string[] = [];
-  const seen = new Set<string>();
-
-  for (const cat of categories) {
-    for (const p of cat.products) {
-      if (!seen.has(p.handle)) {
-        seen.add(p.handle);
-        handles.push(p.handle);
-      }
-    }
-  }
+  const products = await getAllProducts();
 
   return {
-    paths: handles.map((handle) => ({ params: { handle } })),
-    fallback: false,
+    paths: products.map((product) => ({ params: { handle: product.handle } })),
+    // Unknown and newly created handles are rendered on demand, then cached.
+    fallback: "blocking",
   };
 };
 
@@ -406,12 +434,28 @@ export const getStaticProps: GetStaticProps<ProductDetailProps> = async ({
 
   // Fetch the specific product directly — 1 API call instead of 7
   const product = await getProductByHandle(handle);
-  if (!product) return { notFound: true };
+
+  if (!product) {
+    const { resolveStorefrontRedirect } = await import(
+      "@/lib/shopify-redirect.server"
+    );
+    const target = await resolveStorefrontRedirect(`/products/${handle}`);
+
+    if (target) {
+      return {
+        redirect: { destination: target, permanent: true },
+        revalidate: 3600,
+      };
+    }
+
+    return { notFound: true, revalidate: 3600 };
+  }
 
   // Find which collection this product belongs to — up to 7 calls but stops early
   const categories = await getAllCategorizedProducts();
   let categoryHandle = "";
   let categoryLabel = "";
+
   for (const cat of categories) {
     if (cat.products.some((p) => p.id === product.id)) {
       categoryHandle = cat.handle;
@@ -420,13 +464,34 @@ export const getStaticProps: GetStaticProps<ProductDetailProps> = async ({
     }
   }
 
-  const recommendations = getRecommendations(product.id, categoryHandle, categories);
+  const recommendations = getRecommendations(
+    product.id,
+    categoryHandle,
+    categories,
+  );
 
   const { sanitizeHtml } = await import("@/lib/sanitize");
-  const sanitizedBodyHtml = product.body_html ? sanitizeHtml(product.body_html) : "";
+  const sanitizedBodyHtml = product.body_html
+    ? sanitizeHtml(product.body_html)
+    : "";
+  const seo = await getProductSeo(handle);
+  const pageTitle = seo?.title || product.title;
+  const pageDescription =
+    seo?.description ||
+    (categoryLabel
+      ? `${product.title} — ${categoryLabel} from Uncut Packaging in La Verne, CA.`
+      : `${product.title} from Uncut Packaging in La Verne, CA.`);
 
   return {
-    props: { product, categoryHandle, categoryLabel, recommendations, sanitizedBodyHtml },
+    props: {
+      product,
+      categoryHandle,
+      categoryLabel,
+      recommendations,
+      sanitizedBodyHtml,
+      pageTitle,
+      pageDescription,
+    },
     revalidate: 3600,
   };
 };

@@ -27,6 +27,30 @@ const nextConfig = {
     }
     return config;
   },
+  async redirects() {
+    return [
+      {
+        source: "/",
+        has: [{ type: "host", value: "uncutpackaging.com" }],
+        destination: "https://www.uncutpackaging.com/",
+        permanent: true,
+      },
+      {
+        source: "/:path+",
+        has: [{ type: "host", value: "uncutpackaging.com" }],
+        destination: "https://www.uncutpackaging.com/:path+",
+        permanent: true,
+      },
+    ];
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/sitemap.xml",
+        destination: "/api/sitemap",
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
