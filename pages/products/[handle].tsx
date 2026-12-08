@@ -43,11 +43,14 @@ function findVariant(
   product: ShopifyProduct,
   selectedOptions: Record<string, string>,
 ): ShopifyVariant | undefined {
-  // For single-variant products (e.g. "Default Title"), return it directly
-  if (product.variants.length === 1) return product.variants[0];
+  const variants = Array.isArray(product.variants) ? product.variants : [];
+  const options = Array.isArray(product.options) ? product.options : [];
 
-  return product.variants.find((v) =>
-    product.options.every((opt, i) => {
+  // For single-variant products (e.g. "Default Title"), return it directly
+  if (variants.length === 1) return variants[0];
+
+  return variants.find((v) =>
+    options.every((opt, i) => {
       const selected = selectedOptions[opt.name];
 
       // Skip options that aren't tracked (e.g. hidden "Title" option)
@@ -68,23 +71,27 @@ export default function ProductDetailPage({
   pageTitle,
   pageDescription,
 }: ProductDetailProps) {
-  const img = product.images[0]?.src;
+  const images = Array.isArray(product.images) ? product.images : [];
+  const variants = Array.isArray(product.variants) ? product.variants : [];
+  const options = Array.isArray(product.options) ? product.options : [];
+  const img = images[0]?.src || null;
   const variantCount = getAvailableVariantCount(product);
 
   // Options that are meaningful to display (filter out default/title)
-  const displayOptions = product.options?.filter(
-    (o) => o.name.toLowerCase() !== "title" && o.values[0] !== "Default Title",
+  const displayOptions = options.filter(
+    (o) =>
+      o?.name?.toLowerCase() !== "title" && o?.values?.[0] !== "Default Title",
   );
 
   // Initialize selected options from the first available variant
   const [selectedOptions, setSelectedOptions] = useState<
     Record<string, string>
   >(() => {
-    const firstAvailable = product.variants.find((v) => v.available !== false);
+    const firstAvailable = variants.find((v) => v.available !== false);
     const defaults: Record<string, string> = {};
 
-    if (firstAvailable && product.options) {
-      product.options.forEach((opt, i) => {
+    if (firstAvailable && options.length > 0) {
+      options.forEach((opt, i) => {
         const key = `option${i + 1}` as "option1" | "option2" | "option3";
 
         if (firstAvailable[key]) defaults[opt.name] = firstAvailable[key]!;
@@ -125,7 +132,7 @@ export default function ProductDetailPage({
     <DefaultLayout
       canonicalPath={`/products/${product.handle}`}
       description={pageDescription}
-      image={img}
+      image={img || undefined}
       jsonLd={[
         breadcrumbJsonLd([
           { name: "Home", path: "/" },
