@@ -5,21 +5,41 @@ import { Head } from "./head";
 
 import { Navbar } from "@/components/navbar";
 import { siteConfig } from "@/config/site";
+import { organizationJsonLd } from "@/lib/seo";
 
 interface DefaultLayoutProps {
   children: React.ReactNode;
   title?: string;
   description?: string;
+  canonicalPath?: string;
+  image?: string;
+  ogType?: "website" | "product";
+  jsonLd?: unknown;
 }
 
 export default function DefaultLayout({
   children,
   title,
   description,
+  canonicalPath,
+  image,
+  ogType,
+  jsonLd,
 }: DefaultLayoutProps) {
+  const structuredData = [organizationJsonLd()].concat(
+    jsonLd == null ? [] : Array.isArray(jsonLd) ? jsonLd : [jsonLd],
+  );
+
   return (
     <div className="relative flex flex-col min-h-screen">
-      <Head description={description} title={title} />
+      <Head
+        canonicalPath={canonicalPath}
+        description={description}
+        image={image}
+        jsonLd={structuredData}
+        ogType={ogType}
+        title={title}
+      />
       <Navbar />
       <main className="container mx-auto max-w-7xl px-4 sm:px-6 flex-grow pt-8 sm:pt-12">
         {children}
@@ -32,9 +52,15 @@ export default function DefaultLayout({
                 Uncut Packaging
               </p>
               <p className="text-default-500 text-sm max-w-sm">
-                Your trusted source for PPE, protective equipment, and packaging
-                supplies. Safety Zone, SHOWA, QSPAC, and more — all ready to
-                ship.
+                Shrink wrap, machine and hand tape, labels, PPE, janitorial
+                supplies, and thermal transfer overprint ribbons for food and
+                beverage companies.
+              </p>
+              <p className="text-default-500 text-sm mt-3 max-w-sm">
+                {siteConfig.addressLine}
+              </p>
+              <p className="text-default-400 text-xs mt-1">
+                Established {siteConfig.foundingYear}
               </p>
             </div>
             <div>
@@ -59,14 +85,18 @@ export default function DefaultLayout({
               </p>
               <div className="flex flex-col gap-2">
                 <Link
-                  isExternal
                   className="text-sm text-default-500 hover:text-primary transition-colors"
                   href={siteConfig.links.contact}
                 >
                   Get in Touch
                 </Link>
                 <Link
-                  isExternal
+                  className="text-sm text-default-500 hover:text-primary transition-colors"
+                  href={siteConfig.links.email}
+                >
+                  {siteConfig.email}
+                </Link>
+                <Link
                   className="text-sm text-default-500 hover:text-primary transition-colors"
                   href={siteConfig.links.store}
                 >

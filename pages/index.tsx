@@ -21,8 +21,8 @@ const trustSignals = [
   },
   {
     icon: "◆",
-    title: "Trusted Brands",
-    desc: "Safety Zone, SHOWA, and QSPAC — industry-leading PPE manufacturers, all under one roof.",
+    title: "Food & Beverage Ready",
+    desc: "Shrink wrap, machine and hand tape, labels, PPE, janitorial supplies, and thermal transfer overprint ribbons, stocked for production lines.",
   },
   {
     icon: "⬟",
@@ -59,6 +59,7 @@ const PINNED_FEATURED = [
     imageSrc: "/featured/labels-box.jpg",
     minPrice: null,
     variantCount: 0,
+    href: "/collections/labels",
   },
 ];
 
@@ -76,7 +77,7 @@ export default function IndexPage({ categories }: HomePageProps) {
   ];
 
   return (
-    <DefaultLayout description={siteConfig.description}>
+    <DefaultLayout canonicalPath="/" description={siteConfig.description}>
       {/* Background */}
       <div aria-hidden className="fixed inset-0 -z-20 bg-[#FAFAFA]" />
       <div aria-hidden className="fixed inset-0 -z-10 pointer-events-none">
@@ -141,7 +142,6 @@ export default function IndexPage({ categories }: HomePageProps) {
             Shop All Products
           </Button>
           <Button
-            isExternal
             as={Link}
             className="w-full sm:w-auto border-white/60 px-8 font-semibold uppercase tracking-wider text-white hover:border-white hover:text-white"
             href={siteConfig.links.contact}
@@ -202,7 +202,11 @@ export default function IndexPage({ categories }: HomePageProps) {
             <NextLink
               key={product.id}
               className="group block"
-              href={`/products/${product.handle}`}
+              href={
+                "href" in product && product.href
+                  ? product.href
+                  : `/products/${product.handle}`
+              }
             >
               <div className="relative aspect-square overflow-hidden border border-divider bg-zinc-50 transition-colors group-hover:border-primary group-active:border-primary">
                 {product.imageSrc ? (
@@ -277,7 +281,6 @@ export default function IndexPage({ categories }: HomePageProps) {
             operation — fast.
           </p>
           <Button
-            isExternal
             as={Link}
             className="px-12 font-semibold uppercase tracking-widest"
             color="primary"
