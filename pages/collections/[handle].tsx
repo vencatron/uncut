@@ -1,11 +1,11 @@
 import type { GetStaticPaths, GetStaticProps } from "next";
 
-import Image from "next/image";
 import NextLink from "next/link";
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 import { Link } from "@heroui/link";
 
+import { ProductCard } from "@/components/ProductCard";
 import { title, subtitle } from "@/components/primitives";
 import { siteConfig } from "@/config/site";
 import DefaultLayout from "@/layouts/default";
@@ -95,47 +95,13 @@ export default function CollectionPage({
         {products.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {products.map((product) => (
-              <NextLink
+              <ProductCard
                 key={product.id}
-                className="group flex flex-col"
-                href={`/products/${product.handle}`}
-              >
-                <div className="relative aspect-square overflow-hidden border border-divider bg-zinc-50 transition-colors group-hover:border-primary">
-                  {product.imageSrc ? (
-                    <Image
-                      fill
-                      alt={product.title}
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-                      src={product.imageSrc}
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-default-200 text-5xl">
-                      ◆
-                    </div>
-                  )}
-                </div>
-                <div className="pt-3 px-0.5 flex flex-col gap-1 flex-1">
-                  <p className="text-sm font-bold uppercase tracking-wide leading-snug line-clamp-2 text-foreground">
-                    {product.title}
-                  </p>
-                  <div className="mt-auto pt-2">
-                    {product.minPrice ? (
-                      <span className="text-sm font-bold text-primary">
-                        From {product.minPrice}
-                      </span>
-                    ) : (
-                      <Link
-                        className="text-sm text-primary font-medium"
-                        href={siteConfig.links.contact}
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        Contact for pricing
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              </NextLink>
+                handle={product.handle}
+                imageSrc={product.imageSrc}
+                minPrice={product.minPrice}
+                title={product.title}
+              />
             ))}
           </div>
         ) : (
