@@ -3,7 +3,7 @@ const nextConfig = {
   reactStrictMode: true,
   webpack: (config, { isServer }) => {
     if (!isServer) {
-      // jsdom and dompurify (server-side usage) must not be bundled for the browser
+      // Keep Node built-ins out of the browser bundle.
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
