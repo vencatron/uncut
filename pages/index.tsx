@@ -1,7 +1,6 @@
 import type { GetStaticProps } from "next";
 import type { BrandImages } from "@/config/brand";
 
-import Image from "next/image";
 import { Link } from "@heroui/link";
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
@@ -78,27 +77,16 @@ export default function IndexPage({ categories, brand }: HomePageProps) {
 
       {/* Hero */}
       <section className="relative flex flex-col items-center justify-center gap-4 sm:gap-6 py-16 text-center md:py-24 overflow-hidden">
-        {brand.homeHero ? (
-          <Image
-            fill
-            priority
-            alt={brand.homeHero.alt}
-            className="object-cover"
-            sizes="100vw"
-            src={brand.homeHero.src}
-          />
-        ) : (
-          <video
-            aria-hidden
-            autoPlay
-            loop
-            muted
-            playsInline
-            className="absolute inset-0 h-full w-full object-cover"
-          >
-            <source src="/uncut-packaging-v7.mp4" type="video/mp4" />
-          </video>
-        )}
+        <video
+          aria-hidden
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="absolute inset-0 h-full w-full object-cover"
+        >
+          <source src="/uncut-packaging-v7.mp4" type="video/mp4" />
+        </video>
         {/* Dark overlay for readability */}
         <div aria-hidden className="absolute inset-0 bg-black/50" />
 
