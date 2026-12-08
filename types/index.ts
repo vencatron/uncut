@@ -29,6 +29,12 @@ export interface ShopifyVariant {
   option3: string | null;
 }
 
+export interface ShopifyMetafield {
+  namespace?: string;
+  key?: string;
+  value?: string | number | boolean | null;
+}
+
 export interface ShopifyProduct {
   id: number;
   title: string;
@@ -40,6 +46,8 @@ export interface ShopifyProduct {
   images: ShopifyImage[];
   variants: ShopifyVariant[];
   options: ShopifyOption[];
+  /** Present only when the product payload includes metafields. */
+  metafields?: ShopifyMetafield[];
 }
 
 export interface ProductCollection {

@@ -339,6 +339,12 @@ export const COLLECTIONS: {
   },
 ];
 
+async function findInCatalog(handle: string): Promise<ShopifyProduct | null> {
+  const catalog = await getAllProducts();
+
+  return catalog.find((product) => product.handle === handle) ?? null;
+}
+
 export async function getProductByHandle(
   handle: string,
 ): Promise<ShopifyProduct | null> {
@@ -346,19 +352,46 @@ export async function getProductByHandle(
 
   if (!isValidProductHandle(normalizedHandle)) return null;
 
-  const data = await fetchShopifyJson<{ product?: unknown }>(
-    `${STORE_URL}/products/${encodeURIComponent(normalizedHandle)}.json`,
-  );
+  // "missing" only after Shopify answers that this handle is not a product.
+  // A timeout or 429 must not become a cached 404, and must not 500 the page
+  // when the catalog feed (the one the homepage uses) still has the product.
+  let confirmedMissing = false;
 
-  if (data) {
-    const product = normalizeProduct(data.product);
+  try {
+    const data = await fetchShopifyJson<{ product?: unknown }>(
+      `${STORE_URL}/products/${encodeURIComponent(normalizedHandle)}.json`,
+    );
 
-    if (product && product.handle === normalizedHandle) return product;
+    if (!data) {
+      confirmedMissing = true;
+    } else {
+      const product = normalizeProduct(data.product);
+
+      if (product && product.handle === normalizedHandle) return product;
+      confirmedMissing = true;
+    }
+  } catch (error) {
+    if (!(error instanceof ShopifyTemporaryError)) throw error;
   }
 
-  const catalog = await getAllProducts();
+  try {
+    const fromCatalog = await findInCatalog(normalizedHandle);
 
-  return catalog.find((product) => product.handle === normalizedHandle) ?? null;
+    if (fromCatalog) return fromCatalog;
+  } catch (error) {
+    if (!(error instanceof ShopifyTemporaryError)) throw error;
+    if (confirmedMissing) return null;
+    throw error;
+  }
+
+  if (!confirmedMissing) {
+    throw new ShopifyTemporaryError(
+      `Shopify product lookup failed for ${normalizedHandle}`,
+      null,
+    );
+  }
+
+  return null;
 }
 
 export async function getCategoryForProduct(

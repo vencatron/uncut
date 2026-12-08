@@ -1,38 +1,15 @@
-import type { FormEvent } from "react";
-
-import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 import { Link } from "@heroui/link";
 
+import { QuoteForm } from "@/components/QuoteForm";
 import { title, subtitle } from "@/components/primitives";
 import { siteConfig } from "@/config/site";
 import DefaultLayout from "@/layouts/default";
 import { breadcrumbJsonLd } from "@/lib/seo";
-
-const fieldClass =
-  "w-full border border-divider bg-background px-3 py-3 text-sm text-foreground outline-none focus:border-primary";
+import { getSalesPhone } from "@/lib/sales-phone";
 
 export default function ContactPage() {
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const name = String(data.get("name") || "").trim();
-    const email = String(data.get("email") || "").trim();
-    const company = String(data.get("company") || "").trim();
-    const message = String(data.get("message") || "").trim();
-    const subject = `Quote request from ${name || "the website"}`;
-    const body = [
-      `Name: ${name}`,
-      `Email: ${email}`,
-      company ? `Company: ${company}` : "",
-      "",
-      message,
-    ]
-      .filter((line) => line !== "")
-      .join("\n");
-
-    window.location.href = `mailto:${siteConfig.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }
+  const phone = getSalesPhone();
 
   return (
     <DefaultLayout
@@ -98,88 +75,26 @@ export default function ContactPage() {
                 {siteConfig.email}
               </Link>
             </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-default-400 mb-2">
+                Phone
+              </p>
+              <Link
+                className="text-sm font-semibold text-primary"
+                href={phone.href}
+              >
+                {phone.display}
+              </Link>
+            </div>
             <p className="text-sm text-default-500 leading-relaxed">
               Established in {siteConfig.foundingYear}. A real person reads
               every note.
             </p>
           </div>
 
-          <form
-            className="md:col-span-3 flex flex-col gap-4"
-            onSubmit={handleSubmit}
-          >
-            <div>
-              <label
-                className="block text-xs font-bold uppercase tracking-widest text-default-400 mb-2"
-                htmlFor="name"
-              >
-                Name
-              </label>
-              <input
-                required
-                autoComplete="name"
-                className={fieldClass}
-                id="name"
-                name="name"
-                type="text"
-              />
-            </div>
-            <div>
-              <label
-                className="block text-xs font-bold uppercase tracking-widest text-default-400 mb-2"
-                htmlFor="email"
-              >
-                Email
-              </label>
-              <input
-                required
-                autoComplete="email"
-                className={fieldClass}
-                id="email"
-                name="email"
-                type="email"
-              />
-            </div>
-            <div>
-              <label
-                className="block text-xs font-bold uppercase tracking-widest text-default-400 mb-2"
-                htmlFor="company"
-              >
-                Company
-              </label>
-              <input
-                autoComplete="organization"
-                className={fieldClass}
-                id="company"
-                name="company"
-                type="text"
-              />
-            </div>
-            <div>
-              <label
-                className="block text-xs font-bold uppercase tracking-widest text-default-400 mb-2"
-                htmlFor="message"
-              >
-                How can we help?
-              </label>
-              <textarea
-                required
-                className={`${fieldClass} min-h-32`}
-                id="message"
-                name="message"
-              />
-            </div>
-            <Button
-              className="font-semibold uppercase tracking-wider"
-              color="primary"
-              radius="none"
-              size="lg"
-              type="submit"
-            >
-              Email sales
-            </Button>
-            <p className="text-xs text-default-400">Opens your email app.</p>
-          </form>
+          <div className="md:col-span-3">
+            <QuoteForm idPrefix="contact" />
+          </div>
         </div>
       </section>
     </DefaultLayout>
