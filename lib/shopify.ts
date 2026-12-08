@@ -57,9 +57,25 @@ export function slimCollection(
   };
 }
 
-const FETCH_TIMEOUT_MS = 8000;
-const FETCH_ATTEMPTS = 4;
+const FETCH_TIMEOUT_MS = 4000;
+const FETCH_ATTEMPTS = 2;
 const TRANSIENT_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+
+/** Set when a build-time Shopify read fails. Callers should revalidate soon. */
+let catalogDegraded = false;
+
+export function isCatalogDegraded(): boolean {
+  return catalogDegraded;
+}
+
+/** Hourly when Shopify answered. A minute when the build had to skip a failed read. */
+export function catalogRevalidateSeconds(): number {
+  return catalogDegraded ? 60 : 3600;
+}
+
+function isProductionBuild(): boolean {
+  return process.env.NEXT_PHASE === "phase-production-build";
+}
 
 export class ShopifyTemporaryError extends Error {
   readonly status: number | null;
@@ -75,38 +91,18 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-let fetchChain: Promise<void> = Promise.resolve();
-let lastFetchAt = 0;
-const MIN_FETCH_GAP_MS = 200;
-
-function paceShopifyFetch(): Promise<void> {
-  const run = fetchChain.then(async () => {
-    const wait = MIN_FETCH_GAP_MS - (Date.now() - lastFetchAt);
-
-    if (wait > 0) await delay(wait);
-    lastFetchAt = Date.now();
-  });
-
-  fetchChain = run.then(
-    () => undefined,
-    () => undefined,
-  );
-
-  return run;
-}
-
 /**
  * Public Shopify Ajax JSON.
- * Null means HTTP 404. Timeouts, 429s, and 5xx throw so a blip is not stored
- * as an empty collection or a missing product.
+ * Null means HTTP 404, or a failed read during `next build`.
+ * Timeouts, 429s, and 5xx throw on a live request so they are not cached as
+ * a missing page. During the production build they return null instead:
+ * throwing there fails the whole Vercel deployment.
  */
 async function fetchShopifyJson<T>(url: string): Promise<T | null> {
   let lastError: ShopifyTemporaryError | null = null;
 
   for (let attempt = 0; attempt < FETCH_ATTEMPTS; attempt += 1) {
-    if (attempt > 0) await delay(400 * 2 ** (attempt - 1));
-
-    await paceShopifyFetch();
+    if (attempt > 0) await delay(300);
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -133,6 +129,11 @@ async function fetchShopifyJson<T>(url: string): Promise<T | null> {
         ) {
           continue;
         }
+        if (isProductionBuild()) {
+          catalogDegraded = true;
+
+          return null;
+        }
         throw lastError;
       }
 
@@ -145,6 +146,11 @@ async function fetchShopifyJson<T>(url: string): Promise<T | null> {
           TRANSIENT_STATUSES.has(error.status)
         ) {
           continue;
+        }
+        if (isProductionBuild()) {
+          catalogDegraded = true;
+
+          return null;
         }
         throw error;
       }
@@ -159,10 +165,22 @@ async function fetchShopifyJson<T>(url: string): Promise<T | null> {
             : "Shopify fetch failed",
         null,
       );
-      if (aborted || attempt === FETCH_ATTEMPTS - 1) throw lastError;
+      if (attempt < FETCH_ATTEMPTS - 1 && !aborted) continue;
+      if (isProductionBuild()) {
+        catalogDegraded = true;
+
+        return null;
+      }
+      throw lastError;
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  if (isProductionBuild()) {
+    catalogDegraded = true;
+
+    return null;
   }
 
   throw (
@@ -206,7 +224,9 @@ export async function getAllProducts(): Promise<ShopifyProduct[]> {
     if (batch.length < 250) break;
   }
 
-  allProductsCache = { expires: Date.now() + 5 * 60 * 1000, data: products };
+  if (!catalogDegraded) {
+    allProductsCache = { expires: Date.now() + 5 * 60 * 1000, data: products };
+  }
 
   return products;
 }
@@ -368,14 +388,26 @@ export async function getAllCategorizedProducts(): Promise<
   const results: ProductCollection[] = [];
 
   for (const col of COLLECTIONS) {
+    let products: ShopifyProduct[] = [];
+
+    try {
+      products = await getCollectionProducts(col.handle);
+    } catch (error) {
+      if (!(error instanceof ShopifyTemporaryError)) throw error;
+      catalogDegraded = true;
+      products = [];
+    }
+
     results.push({
       handle: col.handle,
       label: col.label,
-      products: await getCollectionProducts(col.handle),
+      products,
     });
   }
 
-  categorizedCache = { expires: Date.now() + 60_000, data: results };
+  if (!catalogDegraded) {
+    categorizedCache = { expires: Date.now() + 60_000, data: results };
+  }
 
   return results;
 }

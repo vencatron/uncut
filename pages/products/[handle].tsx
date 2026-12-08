@@ -11,10 +11,11 @@ import { title } from "@/components/primitives";
 import DefaultLayout from "@/layouts/default";
 import { siteConfig } from "@/config/site";
 import {
+  catalogRevalidateSeconds,
   getAllCategorizedProducts,
-  getAllProducts,
-  getProductByHandle,
   getAvailableVariantCount,
+  getProductByHandle,
+  ShopifyTemporaryError,
 } from "@/lib/shopify";
 import { createCheckoutUrl, getProductSeo } from "@/lib/shopify-storefront";
 import { breadcrumbJsonLd, productJsonLd } from "@/lib/seo";
@@ -425,11 +426,11 @@ export default function ProductDetailPage({
 }
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  const products = await getAllProducts();
-
+  // Do not prerender the catalog. A burst of Shopify reads during `next build`
+  // gets rate-limited, and a thrown error fails the Vercel deployment.
+  // fallback: "blocking" renders each handle on the first request.
   return {
-    paths: products.map((product) => ({ params: { handle: product.handle } })),
-    // Unknown and newly created handles are rendered on demand, then cached.
+    paths: [],
     fallback: "blocking",
   };
 };
@@ -458,8 +459,13 @@ export const getStaticProps: GetStaticProps<ProductDetailProps> = async ({
     return { notFound: true, revalidate: 3600 };
   }
 
-  // Find which collection this product belongs to — up to 7 calls but stops early
-  const categories = await getAllCategorizedProducts();
+  let categories: Awaited<ReturnType<typeof getAllCategorizedProducts>> = [];
+
+  try {
+    categories = await getAllCategorizedProducts();
+  } catch (error) {
+    if (!(error instanceof ShopifyTemporaryError)) throw error;
+  }
   let categoryHandle = "";
   let categoryLabel = "";
 
@@ -499,6 +505,6 @@ export const getStaticProps: GetStaticProps<ProductDetailProps> = async ({
       pageTitle,
       pageDescription,
     },
-    revalidate: 3600,
+    revalidate: catalogRevalidateSeconds(),
   };
 };

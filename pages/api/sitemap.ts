@@ -19,10 +19,18 @@ export default async function handler(
   _req: NextApiRequest,
   res: NextApiResponse,
 ) {
-  const [products, remoteCollections] = await Promise.all([
-    getAllProducts(),
-    getRemoteCollections(),
-  ]);
+  let products: Awaited<ReturnType<typeof getAllProducts>> = [];
+  let remoteCollections: Awaited<ReturnType<typeof getRemoteCollections>> = [];
+
+  try {
+    [products, remoteCollections] = await Promise.all([
+      getAllProducts(),
+      getRemoteCollections(),
+    ]);
+  } catch {
+    products = [];
+    remoteCollections = [];
+  }
 
   const collectionHandles = new Set<string>([
     ...COLLECTIONS.map((collection) => collection.handle),

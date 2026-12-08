@@ -9,7 +9,11 @@ import { Chip } from "@heroui/chip";
 import { title, subtitle } from "@/components/primitives";
 import DefaultLayout from "@/layouts/default";
 import { siteConfig } from "@/config/site";
-import { getAllCategorizedProducts, slimCollection } from "@/lib/shopify";
+import {
+  catalogRevalidateSeconds,
+  getAllCategorizedProducts,
+  slimCollection,
+} from "@/lib/shopify";
 import { SlimProductCollection } from "@/types";
 import { CategoryGrid } from "@/components/CategoryGrid";
 
@@ -302,6 +306,6 @@ export const getStaticProps: GetStaticProps<HomePageProps> = async () => {
 
   return {
     props: { categories },
-    revalidate: 3600,
+    revalidate: catalogRevalidateSeconds(),
   };
 };
