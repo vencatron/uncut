@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
+import { INDUSTRIES } from "@/config/industries";
 import { siteConfig } from "@/config/site";
 import {
   COLLECTIONS,
@@ -36,6 +37,8 @@ export default async function handler(
     "/products",
     "/about",
     "/contact",
+    "/industries",
+    ...INDUSTRIES.map((industry) => `/industries/${industry.slug}`),
     ...Array.from(collectionHandles).map((handle) => `/collections/${handle}`),
     ...products.map((product) => `/products/${product.handle}`),
   ];

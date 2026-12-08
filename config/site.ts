@@ -17,12 +17,14 @@ export const siteConfig = {
   navItems: [
     { label: "Home", href: "/" },
     { label: "Products", href: "/products" },
+    { label: "Industries", href: "/industries" },
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
   ],
   navMenuItems: [
     { label: "Home", href: "/" },
     { label: "Products", href: "/products" },
+    { label: "Industries", href: "/industries" },
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
   ],
