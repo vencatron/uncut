@@ -1,10 +1,10 @@
 import type { FormEvent } from "react";
-import type { QuoteProduct } from "@/lib/quote";
 
+import { useState } from "react";
 import { Button } from "@heroui/button";
 
 import { siteConfig } from "@/config/site";
-import { buildQuoteMailto } from "@/lib/quote";
+import { QuoteProduct } from "@/lib/quote";
 
 const fieldClass =
   "w-full border border-divider bg-background px-3 py-3 text-sm text-foreground outline-none focus:border-primary";
@@ -23,12 +23,14 @@ export function QuoteForm({
     product?.quantity && product.quantity > 0
       ? String(product.quantity)
       : undefined;
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-
-    window.location.href = buildQuoteMailto({
+    const body = {
       name: String(data.get("name") || ""),
       company: String(data.get("company") || ""),
       email: String(data.get("email") || ""),
@@ -39,7 +41,46 @@ export function QuoteForm({
       productHandle: String(data.get("productHandle") || ""),
       variant: String(data.get("variant") || ""),
       sku: String(data.get("sku") || ""),
-    });
+    };
+
+    setSending(true);
+    setError(null);
+    setSent(false);
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+
+      if (response.status === 503) {
+        setError(
+          `This form cannot send mail yet. Email ${siteConfig.email} and it will reach us.`,
+        );
+
+        return;
+      }
+
+      if (!response.ok) {
+        setError(
+          payload?.error ||
+            `We couldn't send that. Email ${siteConfig.email} directly.`,
+        );
+
+        return;
+      }
+
+      setSent(true);
+      event.currentTarget.reset();
+    } catch {
+      setError(`We couldn't send that. Email ${siteConfig.email} directly.`);
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -146,14 +187,23 @@ export function QuoteForm({
       <Button
         className="font-semibold uppercase tracking-wider"
         color="primary"
+        isDisabled={sending}
+        isLoading={sending}
         radius="none"
         size="lg"
         type="submit"
       >
-        {product ? "Request a Quote" : "Email sales"}
+        {product ? "Request a Quote" : "Send message"}
       </Button>
+      {sent ? (
+        <p className="text-sm text-primary">
+          Sent to {siteConfig.email}. We&apos;ll reply to the address you
+          entered.
+        </p>
+      ) : null}
+      {error ? <p className="text-sm text-danger">{error}</p> : null}
       <p className="text-xs text-default-400">
-        Opens your email app addressed to {siteConfig.email}.
+        Delivered to {siteConfig.email}.
       </p>
     </form>
   );
