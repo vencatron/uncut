@@ -12,11 +12,12 @@ import DefaultLayout from "@/layouts/default";
 import { siteConfig } from "@/config/site";
 import {
   getAllCategorizedProducts,
+  getAllProducts,
+  getProductByHandle,
   getAvailableVariantCount,
-  getProductPageData,
-  PRODUCT_PAGE_REVALIDATE_SECONDS,
 } from "@/lib/shopify";
-import { createCheckoutUrl } from "@/lib/shopify-storefront";
+import { createCheckoutUrl, getProductSeo } from "@/lib/shopify-storefront";
+import { breadcrumbJsonLd, productJsonLd } from "@/lib/seo";
 import { getRecommendations, RecommendedProduct } from "@/lib/recommendations";
 import { ShopifyProduct, ShopifyVariant } from "@/types";
 
@@ -26,6 +27,8 @@ interface ProductDetailProps {
   categoryLabel: string;
   recommendations: RecommendedProduct[];
   sanitizedBodyHtml: string;
+  pageTitle: string;
+  pageDescription: string;
 }
 
 function formatPrice(price: string): string {
@@ -62,6 +65,8 @@ export default function ProductDetailPage({
   categoryLabel,
   recommendations,
   sanitizedBodyHtml,
+  pageTitle,
+  pageDescription,
 }: ProductDetailProps) {
   const img = product.images[0]?.src;
   const variantCount = getAvailableVariantCount(product);
@@ -118,8 +123,22 @@ export default function ProductDetailPage({
 
   return (
     <DefaultLayout
-      description={`Shop ${product.title} from ${product.vendor || "Uncut Packaging"}. ${categoryLabel} and PPE supplies.`}
-      title={product.title}
+      canonicalPath={`/products/${product.handle}`}
+      description={pageDescription}
+      image={img}
+      jsonLd={[
+        breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Products", path: "/products" },
+          ...(categoryHandle
+            ? [{ name: categoryLabel, path: `/collections/${categoryHandle}` }]
+            : []),
+          { name: product.title, path: `/products/${product.handle}` },
+        ]),
+        productJsonLd(product, pageDescription, `/products/${product.handle}`),
+      ]}
+      ogType="product"
+      title={pageTitle}
     >
       {/* Background */}
       <div aria-hidden className="fixed inset-0 -z-20 bg-[#FAFAF9]" />
@@ -143,13 +162,17 @@ export default function ProductDetailPage({
           Products
         </NextLink>
         <span>/</span>
-        <NextLink
-          className="hover:text-primary transition-colors py-2 inline-flex items-center"
-          href={`/products?category=${categoryHandle}`}
-        >
-          {categoryLabel}
-        </NextLink>
-        <span>/</span>
+        {categoryHandle ? (
+          <>
+            <NextLink
+              className="hover:text-primary transition-colors py-2 inline-flex items-center"
+              href={`/collections/${categoryHandle}`}
+            >
+              {categoryLabel}
+            </NextLink>
+            <span>/</span>
+          </>
+        ) : null}
         <span className="text-foreground truncate max-w-[120px] sm:max-w-none py-2 inline-flex items-center">
           {product.title}
         </span>
@@ -178,25 +201,26 @@ export default function ProductDetailPage({
 
           {/* Info */}
           <div className="flex flex-col gap-5">
-            {/* Category + vendor */}
-            <div className="flex items-center gap-3">
-              <Chip
-                as={NextLink}
-                className="text-[10px] font-semibold uppercase tracking-widest cursor-pointer"
-                color="primary"
-                href={`/products?category=${categoryHandle}`}
-                radius="none"
-                size="md"
-                variant="bordered"
-              >
-                {categoryLabel}
-              </Chip>
-              {product.vendor && (
-                <span className="text-xs font-semibold uppercase tracking-widest text-default-400">
-                  {product.vendor}
-                </span>
-              )}
-            </div>
+            {/* Category */}
+            {categoryLabel ? (
+              <div className="flex items-center gap-3">
+                <Chip
+                  as={NextLink}
+                  className="text-[10px] font-semibold uppercase tracking-widest cursor-pointer"
+                  color="primary"
+                  href={
+                    categoryHandle
+                      ? `/collections/${categoryHandle}`
+                      : "/products"
+                  }
+                  radius="none"
+                  size="md"
+                  variant="bordered"
+                >
+                  {categoryLabel}
+                </Chip>
+              </div>
+            ) : null}
 
             {/* Title */}
             <h1 className="text-2xl md:text-3xl font-bold uppercase tracking-wide text-foreground leading-snug">
@@ -394,29 +418,11 @@ export default function ProductDetailPage({
 }
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  const categories = await getAllCategorizedProducts();
-  const handles: string[] = [];
-  const seen = new Set<string>();
-
-  for (const cat of categories) {
-    for (const p of cat.products) {
-      if (!seen.has(p.handle)) {
-        seen.add(p.handle);
-        handles.push(p.handle);
-      }
-    }
-  }
-
-  if (handles.length === 0) {
-    throw new Error(
-      "Shopify catalog returned no products; refusing to build an empty product catalog",
-    );
-  }
+  const products = await getAllProducts();
 
   return {
-    paths: handles.map((handle) => ({ params: { handle } })),
-    // New handles render on the first request. Unknown handles are not
-    // prebuilt; getStaticProps caches a real 404 for those.
+    paths: products.map((product) => ({ params: { handle: product.handle } })),
+    // Unknown and newly created handles are rendered on demand, then cached.
     fallback: "blocking",
   };
 };
@@ -424,24 +430,29 @@ export const getStaticPaths: GetStaticPaths = async () => {
 export const getStaticProps: GetStaticProps<ProductDetailProps> = async ({
   params,
 }) => {
-  const handle = typeof params?.handle === "string" ? params.handle : "";
+  const handle = params?.handle as string;
 
-  let page: Awaited<ReturnType<typeof getProductPageData>>;
+  // Fetch the specific product directly — 1 API call instead of 7
+  const product = await getProductByHandle(handle);
 
-  try {
-    page = await getProductPageData(handle);
-  } catch (err) {
-    // Throwing keeps the last good HTML during ISR. Returning notFound here
-    // used to freeze a timeout or HTTP 429 as a permanent 404.
-    console.error(`Shopify product fetch failed for "${handle}"`, err);
-    throw err;
+  if (!product) {
+    const { resolveStorefrontRedirect } = await import(
+      "@/lib/shopify-redirect.server"
+    );
+    const target = await resolveStorefrontRedirect(`/products/${handle}`);
+
+    if (target) {
+      return {
+        redirect: { destination: target, permanent: true },
+        revalidate: 3600,
+      };
+    }
+
+    return { notFound: true, revalidate: 3600 };
   }
 
-  if (!page) {
-    return { notFound: true, revalidate: PRODUCT_PAGE_REVALIDATE_SECONDS };
-  }
-
-  const { product, categories } = page;
+  // Find which collection this product belongs to — up to 7 calls but stops early
+  const categories = await getAllCategorizedProducts();
   let categoryHandle = "";
   let categoryLabel = "";
 
@@ -463,6 +474,13 @@ export const getStaticProps: GetStaticProps<ProductDetailProps> = async ({
   const sanitizedBodyHtml = product.body_html
     ? sanitizeHtml(product.body_html)
     : "";
+  const seo = await getProductSeo(handle);
+  const pageTitle = seo?.title || product.title;
+  const pageDescription =
+    seo?.description ||
+    (categoryLabel
+      ? `${product.title} — ${categoryLabel} from Uncut Packaging in La Verne, CA.`
+      : `${product.title} from Uncut Packaging in La Verne, CA.`);
 
   return {
     props: {
@@ -471,7 +489,9 @@ export const getStaticProps: GetStaticProps<ProductDetailProps> = async ({
       categoryLabel,
       recommendations,
       sanitizedBodyHtml,
+      pageTitle,
+      pageDescription,
     },
-    revalidate: PRODUCT_PAGE_REVALIDATE_SECONDS,
+    revalidate: 3600,
   };
 };

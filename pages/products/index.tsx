@@ -82,7 +82,8 @@ export default function ProductsPage({ categories }: ProductsPageProps) {
 
   return (
     <DefaultLayout
-      description="Browse our full catalog of PPE, protective equipment, and packaging supplies. Gloves, gowns, tape, and more."
+      canonicalPath="/products"
+      description="Browse shrink wrap, machine and hand tape, labels, PPE, janitorial supplies, and thermal transfer overprint ribbons from Uncut Packaging in La Verne, CA."
       title="Products"
     >
       {/* Background */}
@@ -186,12 +187,6 @@ export default function ProductsPage({ categories }: ProductsPageProps) {
                   <p className="text-sm font-bold uppercase tracking-wide leading-snug line-clamp-2 text-foreground">
                     {product.title}
                   </p>
-                  {/* Vendor */}
-                  {product.vendor && (
-                    <p className="hidden sm:block text-xs text-default-400 uppercase tracking-wide">
-                      {product.vendor}
-                    </p>
-                  )}
                   {/* Price + variants */}
                   <div className="mt-auto pt-2 flex items-center justify-between">
                     {product.minPrice ? (

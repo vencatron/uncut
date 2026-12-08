@@ -50,8 +50,8 @@ export function CategoryGrid() {
       {CATEGORIES.map((cat) => (
         <NextLink
           key={cat.handle}
-          href={`/products?category=${cat.handle}`}
           className="group block"
+          href={`/collections/${cat.handle}`}
         >
           <div
             className="
@@ -68,11 +68,11 @@ export function CategoryGrid() {
             {/* Icon */}
             <div className="w-16 h-16 flex-shrink-0 relative transition-transform duration-300 group-hover:scale-110">
               <Image
-                src={cat.icon}
-                alt={cat.label}
                 fill
+                alt={cat.label}
                 className="object-contain"
                 sizes="64px"
+                src={cat.icon}
               />
             </div>
 

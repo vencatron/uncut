@@ -1,9 +1,4 @@
 import {
-  classifyShopifyStatus,
-  isValidProductHandle,
-} from "./catalog-response";
-
-import {
   ShopifyProduct,
   ProductCollection,
   SlimProduct,
@@ -11,23 +6,6 @@ import {
 } from "@/types";
 
 const STORE_URL = "https://uncut-packaging.myshopify.com";
-
-/** Page ISR window. Catalog fetches use the same window so regenerations share one Shopify read. */
-export const PRODUCT_PAGE_REVALIDATE_SECONDS = 3600;
-
-const FETCH_TIMEOUT_MS = 8000;
-const FETCH_ATTEMPTS = 3;
-const TRANSIENT_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
-
-export class ShopifyTemporaryError extends Error {
-  readonly status: number | null;
-
-  constructor(message: string, status: number | null) {
-    super(message);
-    this.name = "ShopifyTemporaryError";
-    this.status = status;
-  }
-}
 
 /**
  * Creates a slim version of a product for listing pages.
@@ -70,113 +48,93 @@ export function slimCollection(
   };
 }
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+async function safeFetch<T>(url: string, fallback: T): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const res = await fetch(url, {
+      next: { revalidate: 3600 },
+      signal: controller.signal,
+    });
+
+    if (!res.ok) return fallback;
+
+    return (await res.json()) as T;
+  } catch {
+    return fallback;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
- * Fetch public Shopify Ajax JSON.
- * Returns null only for HTTP 404. Timeouts, 429s, and 5xx throw so callers
- * cannot mistake a blip for "this product does not exist".
+ * Label products are identified by Shopify product type or an exact "Labels"
+ * tag. A "Care Label" tag on ribbon is not a labels catalog item.
  */
-async function fetchShopifyJson<T>(
-  url: string,
-  mode: "catalog" | "live",
-): Promise<T | null> {
-  let lastError: ShopifyTemporaryError | null = null;
+export function isLabelProduct(product: ShopifyProduct): boolean {
+  const type = (product.product_type || "").trim().toLowerCase();
 
-  for (let attempt = 0; attempt < FETCH_ATTEMPTS; attempt++) {
-    if (attempt > 0) await delay(300 * 2 ** (attempt - 1));
+  if (type === "labels") return true;
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  return (product.tags || []).some(
+    (tag) => tag.trim().toLowerCase() === "labels",
+  );
+}
 
-    try {
-      const res = await fetch(url, {
-        ...(mode === "catalog"
-          ? { next: { revalidate: PRODUCT_PAGE_REVALIDATE_SECONDS } }
-          : { cache: "no-store" as const }),
-        headers: { Accept: "application/json" },
-        signal: controller.signal,
-      });
-      const outcome = classifyShopifyStatus(res.status);
+export async function getAllProducts(): Promise<ShopifyProduct[]> {
+  const products: ShopifyProduct[] = [];
 
-      if (outcome === "missing") return null;
-      if (outcome === "unavailable") {
-        lastError = new ShopifyTemporaryError(
-          `Shopify responded ${res.status} for ${url}`,
-          res.status,
-        );
-        if (
-          TRANSIENT_STATUSES.has(res.status) &&
-          attempt < FETCH_ATTEMPTS - 1
-        ) {
-          continue;
-        }
-        throw lastError;
-      }
+  for (let page = 1; page <= 20; page += 1) {
+    const data = await safeFetch<{ products: ShopifyProduct[] }>(
+      `${STORE_URL}/products.json?limit=250&page=${page}`,
+      { products: [] },
+    );
 
-      return (await res.json()) as T;
-    } catch (err) {
-      if (err instanceof ShopifyTemporaryError) {
-        if (
-          attempt < FETCH_ATTEMPTS - 1 &&
-          err.status !== null &&
-          TRANSIENT_STATUSES.has(err.status)
-        ) {
-          continue;
-        }
-        throw err;
-      }
-
-      const aborted = err instanceof Error && err.name === "AbortError";
-
-      lastError = new ShopifyTemporaryError(
-        aborted
-          ? `Shopify request timed out for ${url}`
-          : err instanceof Error
-            ? err.message
-            : "Shopify fetch failed",
-        null,
-      );
-      // A hung request already burned the timeout budget; don't stack more.
-      if (aborted || attempt === FETCH_ATTEMPTS - 1) throw lastError;
-    } finally {
-      clearTimeout(timer);
-    }
+    products.push(...data.products);
+    if (data.products.length < 250) break;
   }
 
-  throw (
-    lastError ??
-    new ShopifyTemporaryError(`Shopify fetch failed for ${url}`, null)
-  );
+  return products;
+}
+
+export interface RemoteCollection {
+  handle: string;
+  title: string;
+  description: string;
+}
+
+export async function getRemoteCollections(): Promise<RemoteCollection[]> {
+  const data = await safeFetch<{
+    collections: { handle: string; title: string; description?: string }[];
+  }>(`${STORE_URL}/collections.json?limit=250`, { collections: [] });
+
+  return data.collections
+    .filter(
+      (collection) => collection.handle && collection.handle !== "frontpage",
+    )
+    .map((collection) => ({
+      handle: collection.handle,
+      title: collection.title,
+      description: collection.description ?? "",
+    }));
 }
 
 export async function getCollectionProducts(
   handle: string,
 ): Promise<ShopifyProduct[]> {
-  const products: ShopifyProduct[] = [];
+  const data = await safeFetch<{ products: ShopifyProduct[] }>(
+    `${STORE_URL}/collections/${handle}/products.json?limit=250`,
+    { products: [] },
+  );
 
-  for (let page = 1; page <= 20; page++) {
-    const data = await fetchShopifyJson<{ products?: ShopifyProduct[] }>(
-      `${STORE_URL}/collections/${handle}/products.json?limit=250&page=${page}`,
-      "catalog",
-    );
+  if (handle === "labels" && data.products.length === 0) {
+    const products = await getAllProducts();
 
-    // A missing collection is empty. Later pages 404ing just ends the list.
-    if (data === null) return page === 1 ? [] : products;
-
-    const batch = data.products ?? [];
-
-    if (batch.length === 0) break;
-    // If Shopify ignores ?page=, don't append the same list until the cap.
-    if (products.some((product) => product.id === batch[0].id)) break;
-
-    products.push(...batch);
-    if (batch.length < 250) break;
+    return products.filter(isLabelProduct);
   }
 
-  return products;
+  return data.products;
 }
 
 export const COLLECTIONS: {
@@ -216,7 +174,7 @@ export const COLLECTIONS: {
     handle: "ribbon",
     label: "TTR Ribbon",
     description:
-      "Thermal transfer ribbons for barcode printing — wax, wax-resin, and full resin.",
+      "Thermal transfer overprint ribbons for barcode printing — wax, wax-resin, and full resin.",
   },
   {
     handle: "labels",
@@ -229,52 +187,33 @@ export const COLLECTIONS: {
 export async function getProductByHandle(
   handle: string,
 ): Promise<ShopifyProduct | null> {
-  const data = await fetchShopifyJson<{ product: ShopifyProduct | null }>(
-    `${STORE_URL}/products/${encodeURIComponent(handle)}.json`,
-    "live",
-  );
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
 
-  if (data === null) return null;
+  try {
+    const res = await fetch(
+      `${STORE_URL}/products/${encodeURIComponent(handle)}.json`,
+      {
+        redirect: "manual",
+        next: { revalidate: 3600 },
+        signal: controller.signal,
+      },
+    );
 
-  return data.product ?? null;
-}
+    // Renamed handles 404 on the JSON endpoint. Callers resolve the HTML redirect.
+    if (res.status >= 300 && res.status < 400) return null;
+    if (!res.ok) return null;
 
-function findProductByHandle(
-  categories: ProductCollection[],
-  handle: string,
-): ShopifyProduct | null {
-  for (const cat of categories) {
-    const product = cat.products.find((p) => p.handle === handle);
+    const data = (await res.json()) as { product: ShopifyProduct | null };
 
-    if (product) return product;
+    if (!data.product || data.product.handle !== handle) return null;
+
+    return data.product;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
-
-  return null;
-}
-
-/**
- * Product page data. Null means the handle is not a Shopify product.
- * Throws ShopifyTemporaryError when Shopify cannot be reached — callers must
- * not turn that into notFound, or a blip is cached as a permanent 404.
- */
-export async function getProductPageData(handle: string): Promise<{
-  product: ShopifyProduct;
-  categories: ProductCollection[];
-} | null> {
-  const normalized = handle.trim().toLowerCase();
-
-  if (!isValidProductHandle(normalized)) return null;
-
-  const categories = await getAllCategorizedProducts();
-  const fromCatalog = findProductByHandle(categories, normalized);
-
-  if (fromCatalog) return { product: fromCatalog, categories };
-
-  const direct = await getProductByHandle(normalized);
-
-  if (!direct) return null;
-
-  return { product: direct, categories };
 }
 
 export async function getCategoryForProduct(
@@ -291,40 +230,27 @@ export async function getCategoryForProduct(
   return null;
 }
 
-let catalogInflight: Promise<ProductCollection[]> | null = null;
-let catalogMemo: { at: number; data: ProductCollection[] } | null = null;
+let categorizedCache: { expires: number; data: ProductCollection[] } | null =
+  null;
 
 export async function getAllCategorizedProducts(): Promise<
   ProductCollection[]
 > {
-  const now = Date.now();
-
-  if (
-    catalogMemo &&
-    now - catalogMemo.at < PRODUCT_PAGE_REVALIDATE_SECONDS * 1000
-  ) {
-    return catalogMemo.data;
+  if (categorizedCache && categorizedCache.expires > Date.now()) {
+    return categorizedCache.data;
   }
 
-  if (!catalogInflight) {
-    catalogInflight = Promise.all(
-      COLLECTIONS.map(async (col) => ({
-        handle: col.handle,
-        label: col.label,
-        products: await getCollectionProducts(col.handle),
-      })),
-    )
-      .then((data) => {
-        catalogMemo = { at: Date.now(), data };
+  const results = await Promise.all(
+    COLLECTIONS.map(async (col) => ({
+      handle: col.handle,
+      label: col.label,
+      products: await getCollectionProducts(col.handle),
+    })),
+  );
 
-        return data;
-      })
-      .finally(() => {
-        catalogInflight = null;
-      });
-  }
+  categorizedCache = { expires: Date.now() + 60_000, data: results };
 
-  return catalogInflight;
+  return results;
 }
 
 export function getMinPrice(product: ShopifyProduct): string {

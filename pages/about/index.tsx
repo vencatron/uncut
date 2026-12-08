@@ -5,6 +5,7 @@ import { Chip } from "@heroui/chip";
 import { title, subtitle } from "@/components/primitives";
 import DefaultLayout from "@/layouts/default";
 import { siteConfig } from "@/config/site";
+import { breadcrumbJsonLd } from "@/lib/seo";
 
 const values = [
   {
@@ -36,7 +37,12 @@ const whoWeServe = [
 export default function AboutPage() {
   return (
     <DefaultLayout
-      description="Learn about Uncut Packaging — a family-owned business in Claremont, CA providing PPE and packaging supplies to businesses across Southern California."
+      canonicalPath="/about"
+      description={`Learn about Uncut Packaging — a family-owned business established in 2021 at ${siteConfig.addressLine}, supplying PPE and packaging to businesses across Southern California.`}
+      jsonLd={breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "About", path: "/about" },
+      ])}
       title="About Us"
     >
       {/* Background */}
@@ -64,9 +70,10 @@ export default function AboutPage() {
             </span>
           </h1>
           <p className={subtitle({ class: "mt-5" })}>
-            We&apos;re a family-owned business in Claremont, California — and we
-            take it personally when the supplies you count on aren&apos;t there
-            when you need them. That&apos;s exactly why we started Uncut.
+            We&apos;re a family-owned business in La Verne, California,
+            established in {siteConfig.foundingYear} at {siteConfig.addressLine}
+            . We take it personally when the supplies you count on aren&apos;t
+            there when you need them. That&apos;s exactly why we started Uncut.
           </p>
         </div>
       </section>
@@ -83,20 +90,20 @@ export default function AboutPage() {
               necessity. We watched too many local companies scrambling for
               basic PPE and packaging supplies, waiting weeks on backorders or
               overpaying just to get what they needed in a hurry. We&apos;re
-              rooted in Claremont, a community that taught us what it means to
-              show up for your neighbors. So we built something we&apos;d want
-              to buy from ourselves: a reliable supplier that actually keeps
-              things in stock.
+              rooted in La Verne, at {siteConfig.addressLine}, a community that
+              taught us what it means to show up for your neighbors. So we built
+              something we&apos;d want to buy from ourselves: a reliable
+              supplier that actually keeps things in stock.
             </p>
             <p>
-              Over time, we&apos;ve built real partnerships with brands we trust
-              — Safety Zone, SHOWA, and QSPAC — because we&apos;re not
-              interested in selling you something we can&apos;t stand behind.
-              Today we serve schools, medical clinics, warehouses,
-              manufacturers, and small businesses across Southern California. We
-              keep our inventory deep so you can order in bulk, get fair
-              pricing, and move on with your day. No runaround, no waiting on a
-              callback that never comes.
+              We stock the consumables large food and beverage companies run
+              every day: shrink wrap, machine and hand tape, labels, PPE,
+              janitorial supplies, and thermal transfer overprint ribbons. We
+              only carry products we can stand behind. Today we serve schools,
+              medical clinics, warehouses, manufacturers, and small businesses
+              across Southern California. We keep our inventory deep so you can
+              order in bulk, get fair pricing, and move on with your day. No
+              runaround, no waiting on a callback that never comes.
             </p>
           </div>
         </div>
