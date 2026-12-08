@@ -1,13 +1,12 @@
 import type { GetStaticProps } from "next";
 
-import Image from "next/image";
-import NextLink from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { Link } from "@heroui/link";
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 
+import { ProductCard } from "@/components/ProductCard";
 import { title, subtitle } from "@/components/primitives";
 import DefaultLayout from "@/layouts/default";
 import { siteConfig } from "@/config/site";
@@ -155,61 +154,19 @@ export default function ProductsPage({ categories }: ProductsPageProps) {
         {displayedProducts.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {displayedProducts.map((product) => (
-              <NextLink
+              <ProductCard
                 key={product.id}
-                className="group flex flex-col"
-                href={`/products/${product.handle}`}
-              >
-                {/* Image */}
-                <div className="relative aspect-square overflow-hidden border border-divider bg-zinc-50 transition-colors group-hover:border-primary">
-                  {product.imageSrc ? (
-                    <Image
-                      fill
-                      alt={product.title}
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-                      src={product.imageSrc}
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-default-200 text-5xl">
-                      ◆
-                    </div>
-                  )}
-                </div>
-
-                {/* Info */}
-                <div className="pt-3 px-0.5 flex flex-col gap-1 flex-1">
-                  {/* Category badge */}
-                  <p className="hidden sm:block text-[10px] font-semibold uppercase tracking-widest text-default-400">
-                    {product.categoryLabel}
-                  </p>
-                  {/* Name */}
-                  <p className="text-sm font-bold uppercase tracking-wide leading-snug line-clamp-2 text-foreground">
-                    {product.title}
-                  </p>
-                  {/* Price + variants */}
-                  <div className="mt-auto pt-2 flex items-center justify-between">
-                    {product.minPrice ? (
-                      <span className="text-sm font-bold text-primary">
-                        From {product.minPrice}
-                      </span>
-                    ) : (
-                      <Link
-                        className="text-sm text-primary font-medium"
-                        href={siteConfig.links.contact}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        Contact for pricing
-                      </Link>
-                    )}
-                    {product.variantCount > 1 && (
-                      <span className="hidden sm:inline text-xs text-default-400 tabular-nums">
-                        {product.variantCount} options
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </NextLink>
+                handle={product.handle}
+                imageSrc={product.imageSrc}
+                kicker={product.categoryLabel}
+                meta={
+                  product.variantCount > 1
+                    ? `${product.variantCount} options`
+                    : undefined
+                }
+                minPrice={product.minPrice}
+                title={product.title}
+              />
             ))}
           </div>
         ) : (

@@ -16,8 +16,11 @@ import clsx from "clsx";
 
 import { siteConfig } from "@/config/site";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { getSalesPhone } from "@/lib/sales-phone";
 
 export const Navbar = () => {
+  const phone = getSalesPhone();
+
   return (
     <HeroUINavbar
       className="bg-background/80 backdrop-blur-md border-b border-divider"
@@ -30,7 +33,7 @@ export const Navbar = () => {
             <Image
               priority
               alt="Uncut Packaging"
-              className="object-contain dark:invert"
+              className="h-12 w-auto object-contain sm:h-16 dark:invert"
               height={64}
               src="/UncutLogo_776x.webp"
               width={160}
@@ -56,13 +59,26 @@ export const Navbar = () => {
       </NavbarContent>
 
       <NavbarContent
-        className="hidden sm:flex basis-1/5 sm:basis-full"
+        className="hidden lg:flex basis-1/5 sm:basis-full"
         justify="end"
       >
-        <NavbarItem className="hidden sm:flex gap-2 items-center">
+        <NavbarItem className="hidden lg:flex gap-4 items-center">
           <ThemeSwitch />
-        </NavbarItem>
-        <NavbarItem className="hidden md:flex">
+          <Button
+            as={Link}
+            className="text-sm font-semibold tracking-wide"
+            href={phone.href}
+            radius="none"
+            variant="bordered"
+          >
+            {phone.display}
+          </Button>
+          <Link
+            className="text-sm font-semibold uppercase tracking-wide"
+            href={siteConfig.links.email}
+          >
+            Email sales
+          </Link>
           <Button
             as={Link}
             className="text-sm font-semibold tracking-wide uppercase"
@@ -71,12 +87,35 @@ export const Navbar = () => {
             radius="none"
             variant="solid"
           >
-            Get a Quote
+            Talk to a rep
           </Button>
         </NavbarItem>
       </NavbarContent>
 
       <NavbarContent className="lg:hidden basis-1 pl-4" justify="end">
+        <NavbarItem className="hidden sm:flex">
+          <ThemeSwitch />
+        </NavbarItem>
+        <NavbarItem className="sm:hidden">
+          <Link
+            className="whitespace-nowrap text-xs font-semibold"
+            href={phone.href}
+          >
+            {phone.display}
+          </Link>
+        </NavbarItem>
+        <NavbarItem className="hidden sm:flex">
+          <Button
+            as={Link}
+            className="min-h-11 px-3 text-xs font-semibold uppercase tracking-wide"
+            color="primary"
+            href={siteConfig.links.contact}
+            radius="none"
+            size="sm"
+          >
+            Talk to a rep
+          </Button>
+        </NavbarItem>
         <NavbarMenuToggle className="w-11 h-11" />
       </NavbarContent>
 
@@ -94,6 +133,24 @@ export const Navbar = () => {
               </Link>
             </NavbarMenuItem>
           ))}
+          <NavbarMenuItem>
+            <Link
+              className="w-full py-4 px-2 font-semibold tracking-wide uppercase text-base border-b border-divider"
+              href={siteConfig.links.email}
+              size="lg"
+            >
+              Email sales
+            </Link>
+          </NavbarMenuItem>
+          <NavbarMenuItem>
+            <Link
+              className="w-full py-4 px-2 font-semibold tracking-wide text-base border-b border-divider"
+              href={phone.href}
+              size="lg"
+            >
+              {phone.display}
+            </Link>
+          </NavbarMenuItem>
         </div>
         <div className="mt-6 px-2">
           <Button
@@ -105,7 +162,7 @@ export const Navbar = () => {
             size="lg"
             variant="solid"
           >
-            Get a Quote
+            Talk to a rep
           </Button>
         </div>
       </NavbarMenu>

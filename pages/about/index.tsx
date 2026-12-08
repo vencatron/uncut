@@ -1,8 +1,14 @@
+import type { GetStaticProps } from "next";
+import type { BrandImages } from "@/config/brand";
+
+import Image from "next/image";
 import { Link } from "@heroui/link";
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 
 import { title, subtitle } from "@/components/primitives";
+import { TrustStrip } from "@/components/TrustStrip";
+import { WarehouseSection } from "@/components/WarehouseSection";
 import DefaultLayout from "@/layouts/default";
 import { siteConfig } from "@/config/site";
 import { breadcrumbJsonLd } from "@/lib/seo";
@@ -11,7 +17,7 @@ const values = [
   {
     icon: "◉",
     title: "Always In Stock",
-    desc: "We maintain deep inventory on the products you rely on most, so you're never left scrambling. When you place an order, it ships — no substitutions, no delays, no excuses.",
+    desc: "We maintain deep inventory on the products you rely on most, so a production line is less likely to stop for a missing consumable.",
   },
   {
     icon: "◆",
@@ -34,7 +40,7 @@ const whoWeServe = [
   "Small Businesses & Startups",
 ];
 
-export default function AboutPage() {
+export default function AboutPage({ brand }: { brand: BrandImages }) {
   return (
     <DefaultLayout
       canonicalPath="/about"
@@ -62,19 +68,42 @@ export default function AboutPage() {
         >
           Our Story
         </Chip>
-        <div className="max-w-3xl">
-          <h1 className={title({ size: "lg", fullWidth: true })}>
-            <span className={title({ size: "lg" })}>Built on trust, </span>
-            <span className={title({ color: "steel", size: "lg" })}>
-              delivered fast.
-            </span>
-          </h1>
-          <p className={subtitle({ class: "mt-5" })}>
-            We&apos;re a family-owned business in La Verne, California,
-            established in {siteConfig.foundingYear} at {siteConfig.addressLine}
-            . We take it personally when the supplies you count on aren&apos;t
-            there when you need them. That&apos;s exactly why we started Uncut.
-          </p>
+        <div
+          className={
+            brand.aboutHero
+              ? "grid grid-cols-1 items-center gap-10 md:grid-cols-2"
+              : "max-w-3xl"
+          }
+        >
+          <div>
+            <h1 className={title({ size: "lg", fullWidth: true })}>
+              <span className={title({ size: "lg" })}>Built on trust, </span>
+              <span className={title({ color: "steel", size: "lg" })}>
+                delivered fast.
+              </span>
+            </h1>
+            <p className={subtitle({ class: "mt-5" })}>
+              We&apos;re a family-owned business in La Verne, California,
+              established in {siteConfig.foundingYear} at{" "}
+              {siteConfig.addressLine}. We take it personally when the supplies
+              you count on aren&apos;t there when you need them. That&apos;s
+              exactly why we started Uncut.
+            </p>
+            <div className="mt-8 max-w-xl border border-divider px-4 py-4">
+              <TrustStrip variant="compact" />
+            </div>
+          </div>
+          {brand.aboutHero ? (
+            <div className="relative aspect-[4/3] overflow-hidden border border-divider bg-zinc-50">
+              <Image
+                fill
+                alt={brand.aboutHero.alt}
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, 50vw"
+                src={brand.aboutHero.src}
+              />
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -108,6 +137,8 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
+
+      <WarehouseSection images={brand.warehouse} />
 
       {/* Values */}
       <section className="border-t border-divider py-16 md:py-20">
@@ -202,3 +233,13 @@ export default function AboutPage() {
     </DefaultLayout>
   );
 }
+
+export const getStaticProps: GetStaticProps<{
+  brand: BrandImages;
+}> = async () => {
+  const { getBrandImages } = await import("@/lib/brand-images");
+
+  return {
+    props: { brand: getBrandImages() },
+  };
+};

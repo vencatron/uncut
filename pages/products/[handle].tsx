@@ -3,13 +3,14 @@ import type { GetStaticPaths, GetStaticProps } from "next";
 import { useState } from "react";
 import Image from "next/image";
 import NextLink from "next/link";
-import { Link } from "@heroui/link";
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 
+import { ProductCard } from "@/components/ProductCard";
+import { ProductSpecs } from "@/components/ProductSpecs";
 import { title } from "@/components/primitives";
+import { useQuote } from "@/components/QuoteProvider";
 import DefaultLayout from "@/layouts/default";
-import { siteConfig } from "@/config/site";
 import {
   getAllCategorizedProducts,
   getAllProducts,
@@ -19,6 +20,7 @@ import {
 import { createCheckoutUrl, getProductSeo } from "@/lib/shopify-storefront";
 import { breadcrumbJsonLd, productJsonLd } from "@/lib/seo";
 import { getRecommendations, RecommendedProduct } from "@/lib/recommendations";
+import { extractProductSpecs } from "@/lib/product-specs";
 import { ShopifyProduct, ShopifyVariant } from "@/types";
 
 interface ProductDetailProps {
@@ -102,6 +104,23 @@ export default function ProductDetailPage({
   const selectedPrice = selectedVariant
     ? formatPrice(selectedVariant.price)
     : "";
+  const specs = extractProductSpecs(product);
+  const { openQuote } = useQuote();
+  const variantLabel =
+    selectedVariant?.title && selectedVariant.title !== "Default Title"
+      ? selectedVariant.title
+      : undefined;
+  const variantSku = selectedVariant?.sku?.trim() || undefined;
+
+  function openProductQuote() {
+    openQuote({
+      handle: product.handle,
+      quantity,
+      sku: variantSku,
+      title: product.title,
+      variant: variantLabel,
+    });
+  }
 
   async function handlePurchase() {
     if (!selectedVariant || selectedVariant.available === false) return;
@@ -234,12 +253,13 @@ export default function ProductDetailPage({
                   {selectedPrice}
                 </span>
               ) : (
-                <Link
+                <button
                   className="text-sm text-primary font-medium uppercase tracking-wider"
-                  href={siteConfig.links.contact}
+                  type="button"
+                  onClick={openProductQuote}
                 >
                   Contact for pricing
-                </Link>
+                </button>
               )}
               {variantCount > 1 && (
                 <span className="text-xs text-default-400 uppercase tracking-wide">
@@ -306,6 +326,8 @@ export default function ProductDetailPage({
               </div>
             </div>
 
+            <ProductSpecs specs={specs} />
+
             {/* Description */}
             {sanitizedBodyHtml && (
               <div
@@ -321,27 +343,26 @@ export default function ProductDetailPage({
               <Button
                 className="font-semibold uppercase tracking-wider flex-1"
                 color="primary"
+                radius="none"
+                size="lg"
+                onPress={openProductQuote}
+              >
+                Request a Quote
+              </Button>
+              <Button
+                className="flex-1 border-default-400 font-semibold uppercase tracking-wider text-foreground hover:border-primary hover:text-primary"
                 isDisabled={
                   !selectedVariant || selectedVariant.available === false
                 }
                 isLoading={loading}
                 radius="none"
                 size="lg"
+                variant="bordered"
                 onPress={handlePurchase}
               >
                 {selectedVariant && selectedVariant.available !== false
                   ? "Purchase"
                   : "Unavailable"}
-              </Button>
-              <Button
-                as={Link}
-                className="font-semibold uppercase tracking-wider flex-1 border-default-400 text-foreground hover:border-primary hover:text-primary"
-                href={siteConfig.links.contact}
-                radius="none"
-                size="lg"
-                variant="bordered"
-              >
-                Get a Quote
               </Button>
             </div>
 
@@ -367,48 +388,16 @@ export default function ProductDetailPage({
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-6">
             {recommendations.map((rec) => (
-              <NextLink
+              <ProductCard
                 key={rec.id}
-                className="group flex flex-col"
-                href={`/products/${rec.handle}`}
-              >
-                {/* Bundle label */}
-                <div className="mb-1.5">
-                  <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                    {rec.bundleLabel}
-                  </span>
-                </div>
-                {/* Image */}
-                <div className="relative aspect-square overflow-hidden border border-divider bg-stone-50 transition-colors group-hover:border-primary">
-                  {rec.imageSrc ? (
-                    <Image
-                      fill
-                      alt={rec.title}
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 17vw"
-                      src={rec.imageSrc}
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-default-200 text-4xl">
-                      ◆
-                    </div>
-                  )}
-                </div>
-                {/* Info */}
-                <div className="pt-2 px-0.5 flex flex-col gap-0.5">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-default-400">
-                    {rec.categoryLabel}
-                  </p>
-                  <p className="text-sm font-bold uppercase tracking-wide leading-snug line-clamp-2 text-foreground">
-                    {rec.title}
-                  </p>
-                  {rec.minPrice && (
-                    <p className="text-xs font-bold text-primary mt-0.5">
-                      From {rec.minPrice}
-                    </p>
-                  )}
-                </div>
-              </NextLink>
+                eyebrow={rec.bundleLabel}
+                handle={rec.handle}
+                imageSizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 17vw"
+                imageSrc={rec.imageSrc}
+                kicker={rec.categoryLabel}
+                minPrice={rec.minPrice}
+                title={rec.title}
+              />
             ))}
           </div>
         </section>

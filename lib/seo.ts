@@ -1,4 +1,5 @@
 import { siteConfig } from "@/config/site";
+import { getSalesPhone } from "@/lib/sales-phone";
 import { ShopifyProduct } from "@/types";
 
 export function absoluteUrl(path: string): string {
@@ -20,12 +21,15 @@ export function stripHtml(value: string): string {
 }
 
 export function organizationJsonLd() {
+  const phone = getSalesPhone();
+
   return {
     "@context": "https://schema.org",
     "@type": ["Organization", "LocalBusiness"],
     name: siteConfig.name,
     url: siteConfig.url,
     email: siteConfig.email,
+    telephone: phone.telephone,
     foundingDate: siteConfig.foundingYear,
     image: absoluteUrl(siteConfig.ogImage),
     description: siteConfig.description,

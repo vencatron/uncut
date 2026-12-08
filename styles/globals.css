@@ -11,6 +11,26 @@
     --font-mono: var(--font-mono), "Fira Code", monospace;
 }
 
+.quote-dialog {
+    width: min(32rem, calc(100vw - 1.5rem));
+    max-height: calc(100vh - 1.5rem);
+    margin: auto;
+    padding: 0;
+    border: 1px solid #d6d3d1;
+    background: #fafaf9;
+    color: #1c1917;
+}
+
+.dark .quote-dialog {
+    border-color: #292524;
+    background: #0c0a09;
+    color: #f5f5f4;
+}
+
+.quote-dialog::backdrop {
+    background: rgb(0 0 0 / 0.62);
+}
+
 @utility scrollbar-hide {
     scrollbar-width: none;
     -ms-overflow-style: none;

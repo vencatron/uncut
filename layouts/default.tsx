@@ -4,8 +4,11 @@ import { Divider } from "@heroui/divider";
 import { Head } from "./head";
 
 import { Navbar } from "@/components/navbar";
+import { TalkToRep } from "@/components/TalkToRep";
+import { TrustStrip } from "@/components/TrustStrip";
 import { siteConfig } from "@/config/site";
 import { organizationJsonLd } from "@/lib/seo";
+import { getSalesPhone } from "@/lib/sales-phone";
 
 interface DefaultLayoutProps {
   children: React.ReactNode;
@@ -30,8 +33,10 @@ export default function DefaultLayout({
     jsonLd == null ? [] : Array.isArray(jsonLd) ? jsonLd : [jsonLd],
   );
 
+  const phone = getSalesPhone();
+
   return (
-    <div className="relative flex flex-col min-h-screen">
+    <div className="relative flex flex-col min-h-screen pb-24 lg:pb-0">
       <Head
         canonicalPath={canonicalPath}
         description={description}
@@ -59,9 +64,9 @@ export default function DefaultLayout({
               <p className="text-default-500 text-sm mt-3 max-w-sm">
                 {siteConfig.addressLine}
               </p>
-              <p className="text-default-400 text-xs mt-1">
-                Established {siteConfig.foundingYear}
-              </p>
+              <div className="mt-4 max-w-sm">
+                <TrustStrip variant="compact" />
+              </div>
             </div>
             <div>
               <p className="font-semibold text-sm uppercase tracking-wider text-default-400 mb-4">
@@ -88,13 +93,19 @@ export default function DefaultLayout({
                   className="text-sm text-default-500 hover:text-primary transition-colors"
                   href={siteConfig.links.contact}
                 >
-                  Get in Touch
+                  Talk to a rep
                 </Link>
                 <Link
                   className="text-sm text-default-500 hover:text-primary transition-colors"
                   href={siteConfig.links.email}
                 >
                   {siteConfig.email}
+                </Link>
+                <Link
+                  className="text-sm text-default-500 hover:text-primary transition-colors"
+                  href={phone.href}
+                >
+                  {phone.display}
                 </Link>
                 <Link
                   className="text-sm text-default-500 hover:text-primary transition-colors"
@@ -114,6 +125,7 @@ export default function DefaultLayout({
           </div>
         </div>
       </footer>
+      <TalkToRep />
     </div>
   );
 }
