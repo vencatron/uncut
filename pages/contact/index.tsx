@@ -86,9 +86,6 @@ export default function ContactPage() {
                 {siteConfig.address.city}, {siteConfig.address.region}{" "}
                 {siteConfig.address.postalCode}
               </p>
-              <p className="text-sm text-default-500 mt-2">
-                {siteConfig.addressLine}
-              </p>
             </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-default-400 mb-2">
@@ -103,7 +100,7 @@ export default function ContactPage() {
             </div>
             <p className="text-sm text-default-500 leading-relaxed">
               Established in {siteConfig.foundingYear}. A real person reads
-              every note sent to {siteConfig.email}.
+              every note.
             </p>
           </div>
 
@@ -181,9 +178,7 @@ export default function ContactPage() {
             >
               Email sales
             </Button>
-            <p className="text-xs text-default-400">
-              Opens your email app addressed to {siteConfig.email}.
-            </p>
+            <p className="text-xs text-default-400">Opens your email app.</p>
           </form>
         </div>
       </section>
