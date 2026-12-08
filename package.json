@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --fix",
+    "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test lib/catalog-response.test.ts lib/shopify-normalize.test.ts lib/sanitize.test.ts lib/contact-message.test.ts"
   },
   "dependencies": {

@@ -1,12 +1,15 @@
 import type { GetStaticProps } from "next";
+import type { BrandImages } from "@/config/brand";
 
 import Image from "next/image";
-import NextLink from "next/link";
 import { Link } from "@heroui/link";
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 
 import { title, subtitle } from "@/components/primitives";
+import { ProductCard } from "@/components/ProductCard";
+import { TrustStrip } from "@/components/TrustStrip";
+import { WarehouseSection } from "@/components/WarehouseSection";
 import DefaultLayout from "@/layouts/default";
 import { siteConfig } from "@/config/site";
 import {
@@ -17,26 +20,9 @@ import {
 import { SlimProductCollection } from "@/types";
 import { CategoryGrid } from "@/components/CategoryGrid";
 
-const trustSignals = [
-  {
-    icon: "◉",
-    title: "Bulk Pricing",
-    desc: "Case pricing and volume discounts on every product line. The more you order, the more you save.",
-  },
-  {
-    icon: "◆",
-    title: "Food & Beverage Ready",
-    desc: "Shrink wrap, machine and hand tape, labels, PPE, janitorial supplies, and thermal transfer overprint ribbons, stocked for production lines.",
-  },
-  {
-    icon: "⬟",
-    title: "Fast Fulfillment",
-    desc: "In-stock items ship same or next business day. No waiting, no runaround.",
-  },
-];
-
 interface HomePageProps {
   categories: SlimProductCollection[];
+  brand: BrandImages;
 }
 
 const FEATURED_MIX: { handle: string; count: number }[] = [
@@ -67,7 +53,7 @@ const PINNED_FEATURED = [
   },
 ];
 
-export default function IndexPage({ categories }: HomePageProps) {
+export default function IndexPage({ categories, brand }: HomePageProps) {
   const featuredProducts = [
     ...PINNED_FEATURED,
     ...FEATURED_MIX.flatMap(({ handle, count }) => {
@@ -92,17 +78,27 @@ export default function IndexPage({ categories }: HomePageProps) {
 
       {/* Hero */}
       <section className="relative flex flex-col items-center justify-center gap-4 sm:gap-6 py-16 text-center md:py-24 overflow-hidden">
-        {/* Background video */}
-        <video
-          aria-hidden
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 h-full w-full object-cover"
-        >
-          <source src="/uncut-packaging-v7.mp4" type="video/mp4" />
-        </video>
+        {brand.homeHero ? (
+          <Image
+            fill
+            priority
+            alt={brand.homeHero.alt}
+            className="object-cover"
+            sizes="100vw"
+            src={brand.homeHero.src}
+          />
+        ) : (
+          <video
+            aria-hidden
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="absolute inset-0 h-full w-full object-cover"
+          >
+            <source src="/uncut-packaging-v7.mp4" type="video/mp4" />
+          </video>
+        )}
         {/* Dark overlay for readability */}
         <div aria-hidden className="absolute inset-0 bg-black/50" />
 
@@ -127,11 +123,13 @@ export default function IndexPage({ categories }: HomePageProps) {
           </h1>
           <p
             className={subtitle({
-              class: "mx-auto mt-6 text-center text-white/80",
+              fullWidth: true,
+              class: "mx-auto mt-6 max-w-3xl text-center text-white/80",
             })}
           >
-            Gloves, gowns, coveralls, tape, and more — everything your operation
-            needs, sourced and ready to ship.
+            Shrink wrap, machine and hand tape, labels, PPE, janitorial
+            supplies, and thermal transfer overprint ribbons for food and
+            beverage manufacturers.
           </p>
         </div>
         <div className="relative z-10 mt-4 flex flex-col sm:flex-row justify-center gap-4 w-full px-4 sm:px-0">
@@ -203,41 +201,17 @@ export default function IndexPage({ categories }: HomePageProps) {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {featuredProducts.map((product) => (
-            <NextLink
+            <ProductCard
               key={product.id}
-              className="group block"
+              handle={product.handle}
               href={
-                "href" in product && product.href
-                  ? product.href
-                  : `/products/${product.handle}`
+                "href" in product && product.href ? product.href : undefined
               }
-            >
-              <div className="relative aspect-square overflow-hidden border border-divider bg-zinc-50 transition-colors group-hover:border-primary group-active:border-primary">
-                {product.imageSrc ? (
-                  <Image
-                    fill
-                    alt={product.title}
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                    src={product.imageSrc}
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-default-200 text-5xl">
-                    ◆
-                  </div>
-                )}
-              </div>
-              <div className="pt-3 px-0.5">
-                <p className="text-sm font-bold uppercase tracking-wide leading-snug line-clamp-2 text-foreground">
-                  {product.title}
-                </p>
-                {product.minPrice && (
-                  <p className="text-primary font-bold text-sm mt-1">
-                    From {product.minPrice}
-                  </p>
-                )}
-              </div>
-            </NextLink>
+              imageSizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              imageSrc={product.imageSrc}
+              minPrice={product.minPrice}
+              title={product.title}
+            />
           ))}
         </div>
         <div className="mt-10 text-center">
@@ -254,22 +228,8 @@ export default function IndexPage({ categories }: HomePageProps) {
         </div>
       </section>
 
-      {/* Trust Signals */}
-      <section className="border-t border-divider py-16 md:py-20">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
-          {trustSignals.map((item) => (
-            <div key={item.title} className="flex flex-col gap-3">
-              <span className="text-2xl text-primary">{item.icon}</span>
-              <h3 className="font-bold text-sm uppercase tracking-wide text-foreground">
-                {item.title}
-              </h3>
-              <p className="text-sm text-default-500 leading-relaxed">
-                {item.desc}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <TrustStrip photos={brand.trust} />
+      <WarehouseSection images={[]} />
 
       {/* CTA */}
       <section className="border-t border-divider py-16 md:py-24">
@@ -303,9 +263,10 @@ export default function IndexPage({ categories }: HomePageProps) {
 export const getStaticProps: GetStaticProps<HomePageProps> = async () => {
   const fullCategories = await getAllCategorizedProducts();
   const categories = fullCategories.map(slimCollection);
+  const { getBrandImages } = await import("@/lib/brand-images");
 
   return {
-    props: { categories },
+    props: { categories, brand: getBrandImages() },
     revalidate: catalogRevalidateSeconds(),
   };
 };

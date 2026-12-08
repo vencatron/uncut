@@ -1,70 +1,15 @@
-import type { FormEvent } from "react";
-
-import { useState } from "react";
-import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 import { Link } from "@heroui/link";
 
+import { QuoteForm } from "@/components/QuoteForm";
 import { title, subtitle } from "@/components/primitives";
 import { siteConfig } from "@/config/site";
 import DefaultLayout from "@/layouts/default";
 import { breadcrumbJsonLd } from "@/lib/seo";
-
-const fieldClass =
-  "w-full border border-divider bg-background px-3 py-3 text-sm text-foreground outline-none focus:border-primary";
+import { getSalesPhone } from "@/lib/sales-phone";
 
 export default function ContactPage() {
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const name = String(data.get("name") || "").trim();
-    const email = String(data.get("email") || "").trim();
-    const company = String(data.get("company") || "").trim();
-    const message = String(data.get("message") || "").trim();
-
-    setSending(true);
-    setError(null);
-    setSent(false);
-
-    try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, company, message }),
-      });
-      const payload = (await response.json().catch(() => null)) as {
-        error?: string;
-      } | null;
-
-      if (response.status === 503) {
-        setError(
-          `This form cannot send mail yet. Email ${siteConfig.email} and it will reach us.`,
-        );
-
-        return;
-      }
-
-      if (!response.ok) {
-        setError(
-          payload?.error ||
-            `We couldn't send that. Email ${siteConfig.email} directly.`,
-        );
-
-        return;
-      }
-
-      setSent(true);
-      event.currentTarget.reset();
-    } catch {
-      setError(`We couldn't send that. Email ${siteConfig.email} directly.`);
-    } finally {
-      setSending(false);
-    }
-  }
+  const phone = getSalesPhone();
 
   return (
     <DefaultLayout
@@ -130,99 +75,26 @@ export default function ContactPage() {
                 {siteConfig.email}
               </Link>
             </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-default-400 mb-2">
+                Phone
+              </p>
+              <Link
+                className="text-sm font-semibold text-primary"
+                href={phone.href}
+              >
+                {phone.display}
+              </Link>
+            </div>
             <p className="text-sm text-default-500 leading-relaxed">
               Established in {siteConfig.foundingYear}. A real person reads
               every note.
             </p>
           </div>
 
-          <form
-            className="md:col-span-3 flex flex-col gap-4"
-            onSubmit={handleSubmit}
-          >
-            <div>
-              <label
-                className="block text-xs font-bold uppercase tracking-widest text-default-400 mb-2"
-                htmlFor="name"
-              >
-                Name
-              </label>
-              <input
-                required
-                autoComplete="name"
-                className={fieldClass}
-                id="name"
-                name="name"
-                type="text"
-              />
-            </div>
-            <div>
-              <label
-                className="block text-xs font-bold uppercase tracking-widest text-default-400 mb-2"
-                htmlFor="email"
-              >
-                Email
-              </label>
-              <input
-                required
-                autoComplete="email"
-                className={fieldClass}
-                id="email"
-                name="email"
-                type="email"
-              />
-            </div>
-            <div>
-              <label
-                className="block text-xs font-bold uppercase tracking-widest text-default-400 mb-2"
-                htmlFor="company"
-              >
-                Company
-              </label>
-              <input
-                autoComplete="organization"
-                className={fieldClass}
-                id="company"
-                name="company"
-                type="text"
-              />
-            </div>
-            <div>
-              <label
-                className="block text-xs font-bold uppercase tracking-widest text-default-400 mb-2"
-                htmlFor="message"
-              >
-                How can we help?
-              </label>
-              <textarea
-                required
-                className={`${fieldClass} min-h-32`}
-                id="message"
-                name="message"
-              />
-            </div>
-            <Button
-              className="font-semibold uppercase tracking-wider"
-              color="primary"
-              isDisabled={sending}
-              isLoading={sending}
-              radius="none"
-              size="lg"
-              type="submit"
-            >
-              Send message
-            </Button>
-            {sent ? (
-              <p className="text-sm text-primary">
-                Sent to {siteConfig.email}. We&apos;ll reply to the address you
-                entered.
-              </p>
-            ) : null}
-            {error ? <p className="text-sm text-danger">{error}</p> : null}
-            <p className="text-xs text-default-400">
-              Delivered to {siteConfig.email}.
-            </p>
-          </form>
+          <div className="md:col-span-3">
+            <QuoteForm idPrefix="contact" />
+          </div>
         </div>
       </section>
     </DefaultLayout>

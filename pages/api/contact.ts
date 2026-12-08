@@ -51,7 +51,9 @@ export default async function handler(
       from: `Uncut Packaging <${from}>`,
       to: [to],
       reply_to: parsed.value.email,
-      subject: `Quote request from ${parsed.value.name}`,
+      subject: parsed.value.productTitle
+        ? `Quote request: ${parsed.value.productTitle}`
+        : `Quote request from ${parsed.value.name}`,
       text: contactEmailText(parsed.value),
     }),
   });
