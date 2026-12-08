@@ -1,5 +1,6 @@
 import type { FormEvent } from "react";
 
+import { useState } from "react";
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 import { Link } from "@heroui/link";
@@ -13,25 +14,56 @@ const fieldClass =
   "w-full border border-divider bg-background px-3 py-3 text-sm text-foreground outline-none focus:border-primary";
 
 export default function ContactPage() {
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const name = String(data.get("name") || "").trim();
     const email = String(data.get("email") || "").trim();
     const company = String(data.get("company") || "").trim();
     const message = String(data.get("message") || "").trim();
-    const subject = `Quote request from ${name || "the website"}`;
-    const body = [
-      `Name: ${name}`,
-      `Email: ${email}`,
-      company ? `Company: ${company}` : "",
-      "",
-      message,
-    ]
-      .filter((line) => line !== "")
-      .join("\n");
 
-    window.location.href = `mailto:${siteConfig.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    setSending(true);
+    setError(null);
+    setSent(false);
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, company, message }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+
+      if (response.status === 503) {
+        setError(
+          `This form cannot send mail yet. Email ${siteConfig.email} and it will reach us.`,
+        );
+
+        return;
+      }
+
+      if (!response.ok) {
+        setError(
+          payload?.error ||
+            `We couldn't send that. Email ${siteConfig.email} directly.`,
+        );
+
+        return;
+      }
+
+      setSent(true);
+      event.currentTarget.reset();
+    } catch {
+      setError(`We couldn't send that. Email ${siteConfig.email} directly.`);
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -172,13 +204,24 @@ export default function ContactPage() {
             <Button
               className="font-semibold uppercase tracking-wider"
               color="primary"
+              isDisabled={sending}
+              isLoading={sending}
               radius="none"
               size="lg"
               type="submit"
             >
-              Email sales
+              Send message
             </Button>
-            <p className="text-xs text-default-400">Opens your email app.</p>
+            {sent ? (
+              <p className="text-sm text-primary">
+                Sent to {siteConfig.email}. We&apos;ll reply to the address you
+                entered.
+              </p>
+            ) : null}
+            {error ? <p className="text-sm text-danger">{error}</p> : null}
+            <p className="text-xs text-default-400">
+              Delivered to {siteConfig.email}.
+            </p>
           </form>
         </div>
       </section>
