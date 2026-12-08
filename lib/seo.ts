@@ -1,4 +1,5 @@
 import { siteConfig } from "@/config/site";
+import { normalizeImages, normalizeVariants } from "@/lib/shopify-normalize";
 import { ShopifyProduct } from "@/types";
 
 export function absoluteUrl(path: string): string {
@@ -58,18 +59,15 @@ export function productJsonLd(
   description: string,
   path: string,
 ) {
-  const images = product.images
-    .map((image) => image.src)
-    .filter((src): src is string => Boolean(src));
-  const prices = product.variants
+  const images = normalizeImages(product?.images).map((image) => image.src);
+  const variants = normalizeVariants(product?.variants);
+  const prices = variants
     .filter((variant) => variant.available !== false)
     .map((variant) => Number.parseFloat(variant.price))
     .filter((price) => Number.isFinite(price) && price > 0);
   const minPrice = prices.length ? Math.min(...prices) : null;
-  const inStock = product.variants.some(
-    (variant) => variant.available !== false,
-  );
-  const sku = product.variants.find((variant) => variant.sku)?.sku;
+  const inStock = variants.some((variant) => variant.available !== false);
+  const sku = variants.find((variant) => variant.sku)?.sku;
 
   return {
     "@context": "https://schema.org",
