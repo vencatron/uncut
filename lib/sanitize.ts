@@ -1,37 +1,63 @@
-import DOMPurify from "dompurify";
-import { JSDOM } from "jsdom";
+import sanitizeHtmlLib from "sanitize-html";
 
-const window = new JSDOM("").window;
-const purify = DOMPurify(window as unknown as Window & typeof globalThis);
+const ALLOWED_TAGS = [
+  "p",
+  "br",
+  "b",
+  "strong",
+  "i",
+  "em",
+  "u",
+  "s",
+  "strike",
+  "ul",
+  "ol",
+  "li",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "a",
+  "img",
+  "table",
+  "thead",
+  "tbody",
+  "tr",
+  "th",
+  "td",
+  "div",
+  "span",
+  "blockquote",
+  "hr",
+];
 
-// Configure: allow basic formatting, lists, links — block scripts, iframes, forms
-purify.setConfig({
-  ALLOWED_TAGS: [
-    "p", "br", "b", "strong", "i", "em", "u", "s", "strike",
-    "ul", "ol", "li",
-    "h1", "h2", "h3", "h4",
-    "a", "img",
-    "table", "thead", "tbody", "tr", "th", "td",
-    "div", "span",
-    "blockquote", "hr",
-  ],
-  ALLOWED_ATTR: [
-    "href", "target", "rel",
-    "src", "alt", "width", "height",
-    "class", "style",
-  ],
-  ALLOW_DATA_ATTR: false,
-  FORCE_BODY: true,
-});
-
-// Force safe link attributes
-purify.addHook("afterSanitizeAttributes", (node) => {
-  if (node.tagName === "A") {
-    node.setAttribute("target", "_blank");
-    node.setAttribute("rel", "noopener noreferrer");
-  }
-});
+const OPTIONS: import("sanitize-html").IOptions = {
+  allowedTags: ALLOWED_TAGS,
+  allowedAttributes: {
+    a: ["href", "target", "rel", "class", "style"],
+    img: ["src", "alt", "width", "height", "class", "style"],
+    "*": ["class", "style"],
+  },
+  // Keep style values that were previously allowed by DOMPurify.
+  parseStyleAttributes: false,
+  // Product HTML is a fragment, not a full document.
+  enforceHtmlBoundary: false,
+  allowedSchemes: ["http", "https", "mailto"],
+  allowedSchemesByTag: {
+    img: ["http", "https"],
+  },
+  transformTags: {
+    a: (tagName: string, attribs: Record<string, string>) => ({
+      tagName,
+      attribs: {
+        ...attribs,
+        target: "_blank",
+        rel: "noopener noreferrer",
+      },
+    }),
+  },
+};
 
 export function sanitizeHtml(dirty: string): string {
-  return purify.sanitize(dirty);
+  return sanitizeHtmlLib(dirty, OPTIONS);
 }

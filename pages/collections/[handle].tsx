@@ -11,9 +11,11 @@ import { siteConfig } from "@/config/site";
 import DefaultLayout from "@/layouts/default";
 import { getCollectionSeo } from "@/lib/shopify-storefront";
 import {
+  catalogRevalidateSeconds,
   COLLECTIONS,
   getCollectionProducts,
   getRemoteCollections,
+  ShopifyTemporaryError,
   slimProduct,
 } from "@/lib/shopify";
 import { breadcrumbJsonLd, stripHtml } from "@/lib/seo";
@@ -158,16 +160,9 @@ export default function CollectionPage({
 }
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  const remote = await getRemoteCollections();
-  const handles = new Set<string>([
-    ...COLLECTIONS.map((collection) => collection.handle),
-    ...remote.map((collection) => collection.handle),
-  ]);
-
-  handles.delete("frontpage");
-
+  // Known collection URLs are rendered on the first request, same as products.
   return {
-    paths: Array.from(handles).map((handle) => ({ params: { handle } })),
+    paths: [],
     fallback: "blocking",
   };
 };
@@ -177,11 +172,23 @@ export const getStaticProps: GetStaticProps<CollectionPageProps> = async ({
 }) => {
   const handle = params?.handle as string;
   const known = COLLECTIONS.find((collection) => collection.handle === handle);
-  const remoteCollections = await getRemoteCollections();
-  const remote = remoteCollections.find(
-    (collection) => collection.handle === handle,
-  );
-  const products = (await getCollectionProducts(handle)).map(slimProduct);
+  let remote:
+    | { handle: string; title: string; description: string }
+    | undefined;
+  let products: ReturnType<typeof slimProduct>[] = [];
+  let shopifyFailed = false;
+
+  try {
+    const remoteCollections = await getRemoteCollections();
+
+    remote = remoteCollections.find(
+      (collection) => collection.handle === handle,
+    );
+    products = (await getCollectionProducts(handle)).map(slimProduct);
+  } catch (error) {
+    if (!(error instanceof ShopifyTemporaryError)) throw error;
+    shopifyFailed = true;
+  }
 
   if (!known && !remote && products.length === 0) {
     const { resolveStorefrontRedirect } = await import(
@@ -215,6 +222,6 @@ export const getStaticProps: GetStaticProps<CollectionPageProps> = async ({
       intro,
       products,
     },
-    revalidate: 3600,
+    revalidate: shopifyFailed ? 60 : catalogRevalidateSeconds(),
   };
 };

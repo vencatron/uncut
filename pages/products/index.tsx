@@ -12,6 +12,7 @@ import { title, subtitle } from "@/components/primitives";
 import DefaultLayout from "@/layouts/default";
 import { siteConfig } from "@/config/site";
 import {
+  catalogRevalidateSeconds,
   getAllCategorizedProducts,
   slimCollection,
   COLLECTIONS,
@@ -253,6 +254,6 @@ export const getStaticProps: GetStaticProps<ProductsPageProps> = async () => {
 
   return {
     props: { categories },
-    revalidate: 3600,
+    revalidate: catalogRevalidateSeconds(),
   };
 };
