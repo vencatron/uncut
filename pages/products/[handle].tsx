@@ -483,10 +483,17 @@ export const getStaticProps: GetStaticProps<ProductDetailProps> = async ({
     categories,
   );
 
-  const { sanitizeHtml } = await import("@/lib/sanitize");
-  const sanitizedBodyHtml = product.body_html
-    ? sanitizeHtml(product.body_html)
-    : "";
+  let sanitizedBodyHtml = "";
+
+  if (product.body_html) {
+    try {
+      const { sanitizeHtml } = await import("@/lib/sanitize");
+
+      sanitizedBodyHtml = sanitizeHtml(product.body_html);
+    } catch (error) {
+      console.error(`Product HTML sanitize failed for "${handle}"`, error);
+    }
+  }
   const seo = await getProductSeo(handle);
   const pageTitle = seo?.title || product.title;
   const pageDescription =
