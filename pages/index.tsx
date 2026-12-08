@@ -12,7 +12,11 @@ import { TrustStrip } from "@/components/TrustStrip";
 import { WarehouseSection } from "@/components/WarehouseSection";
 import DefaultLayout from "@/layouts/default";
 import { siteConfig } from "@/config/site";
-import { getAllCategorizedProducts, slimCollection } from "@/lib/shopify";
+import {
+  catalogRevalidateSeconds,
+  getAllCategorizedProducts,
+  slimCollection,
+} from "@/lib/shopify";
 import { SlimProductCollection } from "@/types";
 import { CategoryGrid } from "@/components/CategoryGrid";
 
@@ -263,6 +267,6 @@ export const getStaticProps: GetStaticProps<HomePageProps> = async () => {
 
   return {
     props: { categories, brand: getBrandImages() },
-    revalidate: 3600,
+    revalidate: catalogRevalidateSeconds(),
   };
 };

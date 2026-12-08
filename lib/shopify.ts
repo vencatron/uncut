@@ -1,4 +1,13 @@
 import {
+  isLabelProduct,
+  isValidProductHandle,
+  normalizeImages,
+  normalizeProduct,
+  normalizeVariants,
+  productMatchesCollection,
+} from "./shopify-normalize";
+
+import {
   ShopifyProduct,
   ProductCollection,
   SlimProduct,
@@ -12,10 +21,10 @@ const STORE_URL = "https://uncut-packaging.myshopify.com";
  * Strips body_html, extra images, and variant details to reduce page data size.
  */
 export function slimProduct(product: ShopifyProduct): SlimProduct {
-  const firstImage = product.images[0];
-  const availableVariants = product.variants.filter(
-    (v) => v.available !== false,
-  );
+  const images = normalizeImages(product?.images);
+  const variants = normalizeVariants(product?.variants);
+  const firstImage = images[0];
+  const availableVariants = variants.filter((v) => v.available !== false);
   const prices = availableVariants
     .map((v) => parseFloat(v.price))
     .filter((p) => p > 0);
@@ -25,7 +34,7 @@ export function slimProduct(product: ShopifyProduct): SlimProduct {
     id: product.id,
     title: product.title,
     handle: product.handle,
-    vendor: product.vendor,
+    vendor: product?.vendor ?? "",
     imageSrc: firstImage?.src ?? null,
     minPrice:
       minPrice !== null
@@ -48,51 +57,175 @@ export function slimCollection(
   };
 }
 
-async function safeFetch<T>(url: string, fallback: T): Promise<T> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+const FETCH_TIMEOUT_MS = 4000;
+const FETCH_ATTEMPTS = 2;
+const TRANSIENT_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
-  try {
-    const res = await fetch(url, {
-      next: { revalidate: 3600 },
-      signal: controller.signal,
-    });
+/** Set when a build-time Shopify read fails. Callers should revalidate soon. */
+let catalogDegraded = false;
 
-    if (!res.ok) return fallback;
+export function isCatalogDegraded(): boolean {
+  return catalogDegraded;
+}
 
-    return (await res.json()) as T;
-  } catch {
-    return fallback;
-  } finally {
-    clearTimeout(timer);
+/** Hourly when Shopify answered. A minute when the build had to skip a failed read. */
+export function catalogRevalidateSeconds(): number {
+  return catalogDegraded ? 60 : 3600;
+}
+
+function isProductionBuild(): boolean {
+  return process.env.NEXT_PHASE === "phase-production-build";
+}
+
+export class ShopifyTemporaryError extends Error {
+  readonly status: number | null;
+
+  constructor(message: string, status: number | null) {
+    super(message);
+    this.name = "ShopifyTemporaryError";
+    this.status = status;
   }
 }
 
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /**
- * Label products are identified by Shopify product type or an exact "Labels"
- * tag. A "Care Label" tag on ribbon is not a labels catalog item.
+ * Public Shopify Ajax JSON.
+ * Null means HTTP 404, or a failed read during `next build`.
+ * Timeouts, 429s, and 5xx throw on a live request so they are not cached as
+ * a missing page. During the production build they return null instead:
+ * throwing there fails the whole Vercel deployment.
  */
-export function isLabelProduct(product: ShopifyProduct): boolean {
-  const type = (product.product_type || "").trim().toLowerCase();
+async function fetchShopifyJson<T>(url: string): Promise<T | null> {
+  let lastError: ShopifyTemporaryError | null = null;
 
-  if (type === "labels") return true;
+  for (let attempt = 0; attempt < FETCH_ATTEMPTS; attempt += 1) {
+    if (attempt > 0) await delay(300);
 
-  return (product.tags || []).some(
-    (tag) => tag.trim().toLowerCase() === "labels",
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(url, {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "UncutPackagingStorefront/1.0",
+        },
+        next: { revalidate: 3600 },
+        signal: controller.signal,
+      });
+
+      if (res.status === 404) return null;
+      if (res.status !== 200) {
+        lastError = new ShopifyTemporaryError(
+          `Shopify responded ${res.status} for ${url}`,
+          res.status,
+        );
+        if (
+          TRANSIENT_STATUSES.has(res.status) &&
+          attempt < FETCH_ATTEMPTS - 1
+        ) {
+          continue;
+        }
+        if (isProductionBuild()) {
+          catalogDegraded = true;
+
+          return null;
+        }
+        throw lastError;
+      }
+
+      return (await res.json()) as T;
+    } catch (error) {
+      if (error instanceof ShopifyTemporaryError) {
+        if (
+          attempt < FETCH_ATTEMPTS - 1 &&
+          error.status !== null &&
+          TRANSIENT_STATUSES.has(error.status)
+        ) {
+          continue;
+        }
+        if (isProductionBuild()) {
+          catalogDegraded = true;
+
+          return null;
+        }
+        throw error;
+      }
+
+      const aborted = error instanceof Error && error.name === "AbortError";
+
+      lastError = new ShopifyTemporaryError(
+        aborted
+          ? `Shopify request timed out for ${url}`
+          : error instanceof Error
+            ? error.message
+            : "Shopify fetch failed",
+        null,
+      );
+      if (attempt < FETCH_ATTEMPTS - 1 && !aborted) continue;
+      if (isProductionBuild()) {
+        catalogDegraded = true;
+
+        return null;
+      }
+      throw lastError;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  if (isProductionBuild()) {
+    catalogDegraded = true;
+
+    return null;
+  }
+
+  throw (
+    lastError ??
+    new ShopifyTemporaryError(`Shopify fetch failed for ${url}`, null)
   );
 }
 
+function asProducts(raw: unknown): ShopifyProduct[] {
+  if (!Array.isArray(raw)) return [];
+
+  return raw
+    .map((item) => normalizeProduct(item))
+    .filter((item): item is ShopifyProduct => item !== null);
+}
+
+export { isLabelProduct };
+
+let allProductsCache: { expires: number; data: ShopifyProduct[] } | null = null;
+
 export async function getAllProducts(): Promise<ShopifyProduct[]> {
+  if (allProductsCache && allProductsCache.expires > Date.now()) {
+    return allProductsCache.data;
+  }
+
   const products: ShopifyProduct[] = [];
 
   for (let page = 1; page <= 20; page += 1) {
-    const data = await safeFetch<{ products: ShopifyProduct[] }>(
+    const data = await fetchShopifyJson<{ products?: unknown[] }>(
       `${STORE_URL}/products.json?limit=250&page=${page}`,
-      { products: [] },
     );
 
-    products.push(...data.products);
-    if (data.products.length < 250) break;
+    if (!data) break;
+
+    const batch = asProducts(data.products);
+
+    if (batch.length === 0) break;
+    if (products.some((product) => product.id === batch[0]?.id)) break;
+
+    products.push(...batch);
+    if (batch.length < 250) break;
+  }
+
+  if (!catalogDegraded) {
+    allProductsCache = { expires: Date.now() + 5 * 60 * 1000, data: products };
   }
 
   return products;
@@ -105,11 +238,11 @@ export interface RemoteCollection {
 }
 
 export async function getRemoteCollections(): Promise<RemoteCollection[]> {
-  const data = await safeFetch<{
-    collections: { handle: string; title: string; description?: string }[];
-  }>(`${STORE_URL}/collections.json?limit=250`, { collections: [] });
+  const data = await fetchShopifyJson<{
+    collections?: { handle: string; title: string; description?: string }[];
+  }>(`${STORE_URL}/collections.json?limit=250`);
 
-  return data.collections
+  return (data?.collections ?? [])
     .filter(
       (collection) => collection.handle && collection.handle !== "frontpage",
     )
@@ -120,21 +253,43 @@ export async function getRemoteCollections(): Promise<RemoteCollection[]> {
     }));
 }
 
+async function fetchCollectionProductList(
+  handle: string,
+): Promise<ShopifyProduct[] | null> {
+  const products: ShopifyProduct[] = [];
+
+  for (let page = 1; page <= 20; page += 1) {
+    const data = await fetchShopifyJson<{ products?: unknown[] }>(
+      `${STORE_URL}/collections/${encodeURIComponent(handle)}/products.json?limit=250&page=${page}`,
+    );
+
+    // The collection itself does not exist.
+    if (data === null) return page === 1 ? null : products;
+
+    const batch = asProducts(data.products);
+
+    if (batch.length === 0) break;
+    if (products.some((product) => product.id === batch[0]?.id)) break;
+
+    products.push(...batch);
+    if (batch.length < 250) break;
+  }
+
+  return products;
+}
+
 export async function getCollectionProducts(
   handle: string,
 ): Promise<ShopifyProduct[]> {
-  const data = await safeFetch<{ products: ShopifyProduct[] }>(
-    `${STORE_URL}/collections/${handle}/products.json?limit=250`,
-    { products: [] },
+  const fromCollection = await fetchCollectionProductList(handle);
+
+  if (fromCollection && fromCollection.length > 0) return fromCollection;
+
+  const products = await getAllProducts();
+
+  return products.filter((product) =>
+    productMatchesCollection(handle, product),
   );
-
-  if (handle === "labels" && data.products.length === 0) {
-    const products = await getAllProducts();
-
-    return products.filter(isLabelProduct);
-  }
-
-  return data.products;
 }
 
 export const COLLECTIONS: {
@@ -187,33 +342,23 @@ export const COLLECTIONS: {
 export async function getProductByHandle(
   handle: string,
 ): Promise<ShopifyProduct | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const normalizedHandle = handle.trim().toLowerCase();
 
-  try {
-    const res = await fetch(
-      `${STORE_URL}/products/${encodeURIComponent(handle)}.json`,
-      {
-        redirect: "manual",
-        next: { revalidate: 3600 },
-        signal: controller.signal,
-      },
-    );
+  if (!isValidProductHandle(normalizedHandle)) return null;
 
-    // Renamed handles 404 on the JSON endpoint. Callers resolve the HTML redirect.
-    if (res.status >= 300 && res.status < 400) return null;
-    if (!res.ok) return null;
+  const data = await fetchShopifyJson<{ product?: unknown }>(
+    `${STORE_URL}/products/${encodeURIComponent(normalizedHandle)}.json`,
+  );
 
-    const data = (await res.json()) as { product: ShopifyProduct | null };
+  if (data) {
+    const product = normalizeProduct(data.product);
 
-    if (!data.product || data.product.handle !== handle) return null;
-
-    return data.product;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
+    if (product && product.handle === normalizedHandle) return product;
   }
+
+  const catalog = await getAllProducts();
+
+  return catalog.find((product) => product.handle === normalizedHandle) ?? null;
 }
 
 export async function getCategoryForProduct(
@@ -240,21 +385,35 @@ export async function getAllCategorizedProducts(): Promise<
     return categorizedCache.data;
   }
 
-  const results = await Promise.all(
-    COLLECTIONS.map(async (col) => ({
+  const results: ProductCollection[] = [];
+
+  for (const col of COLLECTIONS) {
+    let products: ShopifyProduct[] = [];
+
+    try {
+      products = await getCollectionProducts(col.handle);
+    } catch (error) {
+      if (!(error instanceof ShopifyTemporaryError)) throw error;
+      catalogDegraded = true;
+      products = [];
+    }
+
+    results.push({
       handle: col.handle,
       label: col.label,
-      products: await getCollectionProducts(col.handle),
-    })),
-  );
+      products,
+    });
+  }
 
-  categorizedCache = { expires: Date.now() + 60_000, data: results };
+  if (!catalogDegraded) {
+    categorizedCache = { expires: Date.now() + 60_000, data: results };
+  }
 
   return results;
 }
 
 export function getMinPrice(product: ShopifyProduct): string {
-  const prices = product.variants
+  const prices = normalizeVariants(product?.variants)
     .filter((v) => v.available !== false)
     .map((v) => parseFloat(v.price))
     .filter((p) => p > 0);
@@ -266,5 +425,7 @@ export function getMinPrice(product: ShopifyProduct): string {
 }
 
 export function getAvailableVariantCount(product: ShopifyProduct): number {
-  return product.variants.filter((v) => v.available !== false).length;
+  return normalizeVariants(product?.variants).filter(
+    (v) => v.available !== false,
+  ).length;
 }
