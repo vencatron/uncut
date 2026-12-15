@@ -1,57 +1,51 @@
 import Image from "next/image";
 import NextLink from "next/link";
 
-/* ─── Category data ──────────────────────────────────────────── */
+import { BUYER_CATEGORIES, categoryPath } from "@/config/categories";
 
-const CATEGORIES = [
-  {
-    label: "Tape",
-    tagline: "Rugged hold. Secure seals.",
-    handle: "tape",
-    icon: "/icons/icon-tape.png",
-  },
-  {
-    label: "Aprons & Coats",
-    tagline: "Coveralls, gowns, and coats.",
-    handle: "aprons-gowns-coats",
-    icon: "/icons/icon-shrink-film.png",
-  },
-  {
-    label: "Labels",
-    tagline: "Clear branding. Clear identity.",
-    handle: "labels",
-    icon: "/icons/icon-labels.png",
-  },
-  {
-    label: "Foot Protection",
-    tagline: "Shoe covers and boot covers.",
-    handle: "foot-protection",
-    icon: "/icons/icon-janitorial.png",
-  },
-  {
-    label: "TTR Ribbon",
-    tagline: "Professional detail. Stylish finish.",
-    handle: "ribbon",
-    icon: "/icons/icon-ribbon.png",
-  },
-  {
-    label: "Gloves",
-    tagline: "Nitrile, latex, and chemical-resistant.",
-    handle: "gloves",
-    icon: "/icons/icon-ppe.png",
-  },
-];
-
-/* ─── Component ──────────────────────────────────────────────── */
+function PaperIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-full w-full text-foreground"
+      fill="none"
+      viewBox="0 0 64 64"
+    >
+      <rect
+        height="36"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="2"
+        width="26"
+        x="12"
+        y="16"
+      />
+      <path
+        d="M20 28h12M20 36h12M20 44h8"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <rect
+        height="36"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="2"
+        width="26"
+        x="26"
+        y="10"
+      />
+    </svg>
+  );
+}
 
 export function CategoryGrid() {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-      {CATEGORIES.map((cat) => (
+      {BUYER_CATEGORIES.map((cat) => (
         <NextLink
           key={cat.handle}
           className="group block"
-          href={`/collections/${cat.handle}`}
+          href={categoryPath(cat.handle)}
         >
           <div
             className="
@@ -65,18 +59,19 @@ export function CategoryGrid() {
               active:scale-[0.98] group-active:border-primary
             "
           >
-            {/* Icon */}
-            <div className="w-16 h-16 flex-shrink-0 relative transition-transform duration-300 group-hover:scale-110">
-              <Image
-                fill
-                alt={cat.label}
-                className="object-contain"
-                sizes="64px"
-                src={cat.icon}
-              />
+            <div className="relative h-16 w-16 flex-shrink-0 transition-transform duration-300 group-hover:scale-110">
+              {cat.icon ? (
+                <Image
+                  fill
+                  alt=""
+                  className="object-contain"
+                  sizes="64px"
+                  src={cat.icon}
+                />
+              ) : (
+                <PaperIcon />
+              )}
             </div>
-
-            {/* Text */}
             <div className="min-w-0">
               <p className="font-black text-sm sm:text-base uppercase tracking-wide leading-tight text-foreground">
                 {cat.label}

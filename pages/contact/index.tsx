@@ -14,12 +14,12 @@ export default function ContactPage() {
   return (
     <DefaultLayout
       canonicalPath="/contact"
-      description={`Contact Uncut Packaging at ${siteConfig.addressLine} or ${siteConfig.email} for quotes on shrink wrap, machine and hand tape, labels, PPE, janitorial supplies, and thermal transfer overprint ribbons.`}
+      description={siteConfig.contactDescription}
       jsonLd={breadcrumbJsonLd([
         { name: "Home", path: "/" },
         { name: "Contact", path: "/contact" },
       ])}
-      title="Contact"
+      title={siteConfig.contactTitle}
     >
       <div aria-hidden className="fixed inset-0 -z-20 bg-[#FAFAF9]" />
       <div aria-hidden className="fixed inset-0 -z-10 pointer-events-none">
@@ -86,9 +86,17 @@ export default function ContactPage() {
                 {phone.display}
               </Link>
             </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-default-400 mb-2">
+                Hours
+              </p>
+              <p className="text-sm text-foreground leading-relaxed">
+                {siteConfig.openingHours.display}
+              </p>
+            </div>
             <p className="text-sm text-default-500 leading-relaxed">
-              Established in {siteConfig.foundingYear}. A real person reads
-              every note.
+              {siteConfig.serviceNote} Established in {siteConfig.foundingYear}.
+              A real person reads every note.
             </p>
           </div>
 

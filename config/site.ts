@@ -1,7 +1,34 @@
 export const siteConfig = {
   name: "Uncut Packaging",
+  homeTitle: "Janitorial & Packaging Supplies, La Verne",
   description:
-    "Consumables for food and beverage companies: shrink wrap, machine and hand tape, labels, PPE, janitorial supplies, and thermal transfer overprint ribbons. Established in 2021 in La Verne, CA.",
+    "Packaging and janitorial supplies from La Verne, CA. Stretch film, tape, labels, PPE, paper products, and thermal transfer overprint ribbons.",
+  aboutTitle: "About Us",
+  aboutDescription:
+    "Family-owned Uncut Packaging, established in 2021 in La Verne, CA. We supply packaging, PPE, and janitorial products across Southern California.",
+  contactTitle: "Contact",
+  contactDescription:
+    "Contact Uncut Packaging in La Verne, CA at (909) 407-2028. Delivery only, Monday–Saturday, 7 AM–6 PM. No walk-ins or pickup.",
+  productsTitle: "Products",
+  productsDescription:
+    "Stretch film, machine and hand tape, labels, PPE, janitorial supplies, paper products, and thermal transfer overprint ribbons from La Verne, CA.",
+  industriesTitle: "Industries We Serve",
+  industriesDescription:
+    "Food and beverage plants we supply from La Verne, CA: film, tape, labels, PPE, janitorial supplies, and thermal transfer overprint ribbons.",
+  serviceNote: "Delivery only. No walk-ins or pickup.",
+  openingHours: {
+    dayOfWeek: [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+    ],
+    opens: "07:00",
+    closes: "18:00",
+    display: "7 AM–6 PM Monday–Saturday",
+  },
   url: "https://www.uncutpackaging.com",
   email: "sales@uncutpackaging.com",
   salesPhone: "(909) 407-2028",

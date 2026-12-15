@@ -153,6 +153,92 @@ describe("productMatchesCollection", () => {
       ),
       false,
     );
+    assert.equal(
+      productMatchesCollection(
+        "ribbon",
+        product({ product_type: "", handle: "near-edge-wax-resin" }),
+      ),
+      true,
+    );
+  });
+
+  it("splits stretch film, carton tape, PPE, and janitorial listings", () => {
+    assert.equal(
+      productMatchesCollection(
+        "stretch-shrink-film",
+        product({
+          product_type: "Stretch Film",
+          handle: "stretch-film-cast-machine",
+        }),
+      ),
+      true,
+    );
+    assert.equal(
+      productMatchesCollection(
+        "machine-hand-tape",
+        product({ product_type: "Tape", handle: "tape-hot-melt" }),
+      ),
+      true,
+    );
+    assert.equal(
+      productMatchesCollection(
+        "machine-hand-tape",
+        product({
+          product_type: "Stretch Film",
+          handle: "stretch-film-cast-machine",
+        }),
+      ),
+      false,
+    );
+    assert.equal(
+      productMatchesCollection(
+        "machine-hand-tape",
+        product({ product_type: "Tape", title: "Tape - Electrical" }),
+      ),
+      false,
+    );
+    assert.equal(
+      productMatchesCollection(
+        "ppe",
+        product({ product_type: "Nitrile Gloves" }),
+      ),
+      true,
+    );
+    assert.equal(
+      productMatchesCollection(
+        "ppe",
+        product({ product_type: "Tape", handle: "tape-hot-melt" }),
+      ),
+      false,
+    );
+    assert.equal(
+      productMatchesCollection(
+        "janitorial-supplies",
+        product({
+          handle: "vinyl-blue-general-purpose-powder-free-gloves",
+          product_type: "Vinyl",
+        }),
+      ),
+      true,
+    );
+    assert.equal(
+      productMatchesCollection(
+        "janitorial-supplies",
+        product({ product_type: "Nitrile Gloves", handle: "nitrile-gloves" }),
+      ),
+      false,
+    );
+    assert.equal(
+      productMatchesCollection(
+        "paper-products",
+        product({
+          product_type: "Tape",
+          title: "Tape - Water Activated Paper",
+          handle: "tape-water-activated-paper",
+        }),
+      ),
+      false,
+    );
   });
 });
 

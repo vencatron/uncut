@@ -141,27 +141,62 @@ export function isLabelProduct(product: ShopifyProduct): boolean {
  * Used only when a collection's product feed is genuinely empty.
  * Collection membership from Shopify wins when that feed has products.
  */
+function isGloveType(type: string): boolean {
+  return type.includes("glove") || type === "vinyl";
+}
+
+function isBodyProtectionType(type: string): boolean {
+  return /apron|gown|coat|coverall/.test(type);
+}
+
+function isHeadEyeType(type: string): boolean {
+  return /ear|hat|eye|respirator|hair|bouffant|hood|beard|lens/.test(type);
+}
+
+const CARTON_TAPE_EXCLUDED = /electrical|masking|stationery/;
+
 export function productMatchesCollection(
   handle: string,
   product: ShopifyProduct,
 ): boolean {
   const type = (product.product_type || "").trim().toLowerCase();
+  const blob = `${type} ${product.title} ${product.handle}`.toLowerCase();
 
   switch (handle) {
     case "labels":
       return isLabelProduct(product);
     case "ribbon":
-      return type.includes("ribbon");
+      return (
+        type.includes("ribbon") || product.handle === "near-edge-wax-resin"
+      );
+    case "stretch-shrink-film":
+      return /stretch|shrink/.test(blob);
+    case "machine-hand-tape":
+      return type === "tape" && !CARTON_TAPE_EXCLUDED.test(blob);
+    case "ppe":
+      return (
+        isGloveType(type) ||
+        type.includes("shoe") ||
+        isBodyProtectionType(type) ||
+        isHeadEyeType(type)
+      );
+    case "janitorial-supplies":
+      return (
+        product.handle === "vinyl-blue-general-purpose-powder-free-gloves" ||
+        product.handle === "lens-cleaning"
+      );
+    case "paper-products":
+      return false;
     case "tape":
       return type === "tape" || type.includes("stretch");
     case "gloves":
-      return type.includes("glove") || type === "vinyl";
+      return isGloveType(type);
     case "foot-protection":
       return type.includes("shoe");
     case "aprons-gowns-coats":
-      return /apron|gown|coat|coverall/.test(type);
+      return isBodyProtectionType(type);
     case "head-eye":
-      return /ear|hat|eye|respirator|hair|bouffant|hood|beard|lens/.test(type);
+      return isHeadEyeType(type);
     default:
       return false;
   }

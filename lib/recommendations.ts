@@ -35,7 +35,7 @@ const BUNDLE_MAP: Record<string, { handle: string; label: string }[]> = {
     { handle: "ribbon", label: "Other ribbon types" },
   ],
   labels: [
-    { handle: "ribbon", label: "Pair with TTR ribbon" },
+    { handle: "ribbon", label: "Pair with thermal transfer overprint ribbon" },
     { handle: "tape", label: "Add packaging tape" },
     { handle: "labels", label: "Other label sizes" },
   ],

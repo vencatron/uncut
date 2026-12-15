@@ -35,7 +35,7 @@ export default function IndustriesIndexPage({ counts }: IndustriesIndexProps) {
   return (
     <DefaultLayout
       canonicalPath="/industries"
-      description="Industries served from La Verne, CA. Shrink wrap, machine and hand tape, labels, PPE, janitorial supplies, and thermal transfer overprint ribbons for food and beverage plants."
+      description={siteConfig.industriesDescription}
       jsonLd={[
         breadcrumbJsonLd([
           { name: "Home", path: "/" },
@@ -43,7 +43,7 @@ export default function IndustriesIndexPage({ counts }: IndustriesIndexProps) {
         ]),
         faqPageJsonLd(faqs),
       ]}
-      title="Industries We Serve"
+      title={siteConfig.industriesTitle}
     >
       <div aria-hidden className="fixed inset-0 -z-20 bg-[#FAFAF9]" />
       <div aria-hidden className="fixed inset-0 -z-10 pointer-events-none">

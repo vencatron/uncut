@@ -17,7 +17,7 @@ const values = [
   {
     icon: "◉",
     title: "Always In Stock",
-    desc: "We maintain deep inventory on the products you rely on most, so a production line is less likely to stop for a missing consumable.",
+    desc: "We keep popular items in stock, so a production line is less likely to stop for a missing consumable.",
   },
   {
     icon: "◆",
@@ -44,12 +44,12 @@ export default function AboutPage({ brand }: { brand: BrandImages }) {
   return (
     <DefaultLayout
       canonicalPath="/about"
-      description={`Learn about Uncut Packaging — a family-owned business established in 2021 at ${siteConfig.addressLine}, supplying PPE and packaging to businesses across Southern California.`}
+      description={siteConfig.aboutDescription}
       jsonLd={breadcrumbJsonLd([
         { name: "Home", path: "/" },
         { name: "About", path: "/about" },
       ])}
-      title="About Us"
+      title={siteConfig.aboutTitle}
     >
       {/* Background */}
       <div aria-hidden className="fixed inset-0 -z-20 bg-[#FAFAF9]" />
@@ -130,8 +130,8 @@ export default function AboutPage({ brand }: { brand: BrandImages }) {
               janitorial supplies, and thermal transfer overprint ribbons. We
               only carry products we can stand behind. Today we serve schools,
               medical clinics, warehouses, manufacturers, and small businesses
-              across Southern California. We keep our inventory deep so you can
-              order in bulk, get fair pricing, and move on with your day. No
+              across Southern California. We keep popular items in stock so you
+              can order in bulk, get fair pricing, and move on with your day. No
               runaround, no waiting on a callback that never comes.
             </p>
           </div>

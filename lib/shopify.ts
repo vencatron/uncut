@@ -323,13 +323,13 @@ export const COLLECTIONS: {
     handle: "tape",
     label: "Tape",
     description:
-      "Acrylic, hot melt, filament, electrical, masking, and specialty tapes.",
+      "Carton tape, specialty tape, and cast machine stretch film. Machine and hand tape, and stretch and shrink film, each have their own page.",
   },
   {
     handle: "ribbon",
-    label: "TTR Ribbon",
+    label: "Thermal Transfer Overprint Ribbons",
     description:
-      "Thermal transfer overprint ribbons for barcode printing — wax, wax-resin, and full resin.",
+      "Thermal transfer overprint ribbons for date, lot, and barcode coding. Wax, wax-resin, and resin.",
   },
   {
     handle: "labels",
