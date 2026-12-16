@@ -1,6 +1,6 @@
 # Uncut Packaging
 
-Marketing site for [Uncut Packaging](https://www.uncutpackaging.com). Uncut Packaging sells consumables to large food and beverage companies: shrink wrap, machine and hand tape, labels, PPE, janitorial supplies, and thermal transfer overprint ribbons. Established in 2021 at 3355 North White Avenue, La Verne, CA 91750.
+Marketing site for [Uncut Packaging](https://www.uncutpackaging.com). Uncut Packaging sells consumables to large food and beverage companies: shrink wrap, machine and hand tape, labels, PPE, janitorial supplies, and thermal transfer overprint ribbons. Established in 2021 and based in La Verne, CA. Mailing address: 3355 North White Avenue, La Verne, CA 91750. That address is a post office box, not a storefront.
 
 ## Overview
 
@@ -54,7 +54,7 @@ Product data is fetched from the Shopify JSON API at `uncutpackaging.com`:
 
 ## Brand photos
 
-Shipped files in `public/brand/` are general stock scenes (warehouse aisle, pallet racks, a warehouse team, and a delivery van). They are used for the home hero, the home trust row, the About hero, and the About warehouse gallery. Sources and the Pexels license are in `CREDITS.md`. The pages do not present these as photos of the La Verne building.
+Shipped files in `public/brand/` are general stock scenes (warehouse aisle, pallet racks, a warehouse team, and a delivery van). They are used for the home hero, the home trust row, the About hero, and the About warehouse gallery. Sources and the Pexels license are in `CREDITS.md`. The pages do not present these as photos of an Uncut Packaging location.
 
 Replace a file with an Uncut photo of the same name and redeploy. If a listed file is missing, that slot falls back to the previous visual (home video, or no picture). Filenames and alt text live in `config/brand.ts`.
 

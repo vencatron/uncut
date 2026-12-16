@@ -26,7 +26,7 @@ export default function IndustriesIndexPage({ counts }: IndustriesIndexProps) {
   const faqs = [
     {
       question: "What does Uncut Packaging sell?",
-      answer: `${COMPANY_OFFERING} Established in ${siteConfig.foundingYear} at ${siteConfig.addressLine}. Email ${siteConfig.email}.`,
+      answer: `${COMPANY_OFFERING} Established in ${siteConfig.foundingYear}, based in La Verne, CA, delivering across Southern California. Email ${siteConfig.email}.`,
     },
     ...INDEX_FAQS,
     quoteFaq(),
@@ -68,8 +68,8 @@ export default function IndustriesIndexPage({ counts }: IndustriesIndexProps) {
             </span>
           </h1>
           <p className={subtitle({ class: "mt-5" })}>
-            {COMPANY_OFFERING} Established in {siteConfig.foundingYear} at{" "}
-            {siteConfig.addressLine}.
+            {COMPANY_OFFERING} Established in {siteConfig.foundingYear}, based
+            in La Verne, CA, delivering across Southern California.
           </p>
         </div>
         <ul className="mt-8 flex flex-wrap gap-2">

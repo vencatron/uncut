@@ -83,11 +83,10 @@ export default function AboutPage({ brand }: { brand: BrandImages }) {
               </span>
             </h1>
             <p className={subtitle({ class: "mt-5" })}>
-              We&apos;re a family-owned business in La Verne, California,
-              established in {siteConfig.foundingYear} at{" "}
-              {siteConfig.addressLine}. We take it personally when the supplies
-              you count on aren&apos;t there when you need them. That&apos;s
-              exactly why we started Uncut.
+              We&apos;re a family-owned business based in La Verne, California,
+              established in {siteConfig.foundingYear}. We take it personally
+              when the supplies you count on aren&apos;t there when you need
+              them. That&apos;s exactly why we started Uncut.
             </p>
             <div className="mt-8 max-w-xl border border-divider px-4 py-4">
               <TrustStrip variant="compact" />
@@ -119,10 +118,10 @@ export default function AboutPage({ brand }: { brand: BrandImages }) {
               necessity. We watched too many local companies scrambling for
               basic PPE and packaging supplies, waiting weeks on backorders or
               overpaying just to get what they needed in a hurry. We&apos;re
-              rooted in La Verne, at {siteConfig.addressLine}, a community that
-              taught us what it means to show up for your neighbors. So we built
-              something we&apos;d want to buy from ourselves: a reliable
-              supplier that actually keeps things in stock.
+              rooted in La Verne, a community that taught us what it means to
+              show up for your neighbors. So we built something we&apos;d want
+              to buy from ourselves: a reliable supplier that actually keeps
+              things in stock.
             </p>
             <p>
               We stock the consumables large food and beverage companies run

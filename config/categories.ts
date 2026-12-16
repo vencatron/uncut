@@ -25,7 +25,7 @@ export const BUYER_CATEGORIES: BuyerCategory[] = [
     description:
       "Cast machine stretch film and shrink wrap from Uncut Packaging in La Verne, CA. Delivery across Southern California.",
     intro:
-      "Uncut Packaging supplies stretch film and shrink wrap from our warehouse in La Verne, California. The catalog lists cast machine stretch film, 20 inches by 5,000 feet, 80 gauge, packed 40 rolls per pallet. Ask us for shrink wrap if you do not see the size you run. We deliver in Southern California and keep popular items in stock.",
+      "Uncut Packaging supplies stretch film and shrink wrap from La Verne, California. The catalog lists cast machine stretch film, 20 inches by 5,000 feet, 80 gauge, packed 40 rolls per pallet. Ask us for shrink wrap if you do not see the size you run. We deliver in Southern California and keep popular items in stock.",
     tagline: "Pallet film and shrink wrap.",
     icon: "/icons/icon-shrink-film.png",
   },
@@ -69,7 +69,7 @@ export const BUYER_CATEGORIES: BuyerCategory[] = [
     description:
       "Janitorial supplies for food plants from Uncut Packaging in La Verne, CA. Gloves and lens cleaning are listed. Other items are quoted by the case.",
     intro:
-      "Janitorial supplies for food plants and other businesses, from our warehouse in La Verne. In the catalog, blue vinyl powder-free gloves name sanitation and janitorial services, and lens cleaning is listed as towelettes and 8 oz and 16 oz stations. Paper towels, toilet tissue, and other cleaning items are quoted by the case. We deliver in Southern California and keep popular items in stock.",
+      "Janitorial supplies for food plants and other businesses, based in La Verne. In the catalog, blue vinyl powder-free gloves name sanitation and janitorial services, and lens cleaning is listed as towelettes and 8 oz and 16 oz stations. Paper towels, toilet tissue, and other cleaning items are quoted by the case. We deliver in Southern California and keep popular items in stock.",
     tagline: "For food plants and facilities.",
     icon: "/icons/icon-janitorial.png",
   },

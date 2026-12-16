@@ -185,7 +185,7 @@ const ribbonCertLine =
 export function quoteFaq(): IndustryFaq {
   return {
     question: "How do I request a quote?",
-    answer: `Use the quote form or email ${siteConfig.email}. Uncut Packaging was established in ${siteConfig.foundingYear} and is located at ${siteConfig.addressLine}.`,
+    answer: `Use the quote form or email ${siteConfig.email}. Uncut Packaging was established in ${siteConfig.foundingYear} and is based in La Verne, CA.`,
   };
 }
 

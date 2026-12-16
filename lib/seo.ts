@@ -55,8 +55,12 @@ export function organizationJsonLd() {
     logo: absoluteUrl(siteConfig.ogImage),
     description: `${siteConfig.description} ${siteConfig.serviceNote}`,
     areaServed: "Southern California",
-    openingHours: siteConfig.openingHours,
-    address: siteConfig.address,
+    address: {
+      city: siteConfig.address.city,
+      region: siteConfig.address.region,
+      postalCode: siteConfig.address.postalCode,
+      country: siteConfig.address.country,
+    },
   });
 }
 

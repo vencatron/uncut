@@ -55,7 +55,7 @@ export default function ContactPage() {
           <div className="md:col-span-2 flex flex-col gap-6">
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-default-400 mb-2">
-                Address
+                Mailing address
               </p>
               <p className="text-sm text-foreground leading-relaxed">
                 {siteConfig.address.street}

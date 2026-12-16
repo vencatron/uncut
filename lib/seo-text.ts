@@ -61,13 +61,7 @@ export interface OrganizationFacts {
   logo: string;
   description: string;
   areaServed: string;
-  openingHours: {
-    dayOfWeek: readonly string[];
-    opens: string;
-    closes: string;
-  };
   address: {
-    street: string;
     city: string;
     region: string;
     postalCode: string;
@@ -75,10 +69,14 @@ export interface OrganizationFacts {
   };
 }
 
+/**
+ * Organization only. The La Verne line is a post office box, not a storefront,
+ * so this is not a LocalBusiness and it has no streetAddress.
+ */
 export function organizationJsonLdFrom(facts: OrganizationFacts) {
   return {
     "@context": "https://schema.org",
-    "@type": ["Organization", "LocalBusiness"],
+    "@type": "Organization",
     "@id": `${facts.url}/#organization`,
     name: facts.name,
     url: facts.url,
@@ -89,15 +87,8 @@ export function organizationJsonLdFrom(facts: OrganizationFacts) {
     image: facts.logo,
     description: facts.description,
     areaServed: facts.areaServed,
-    openingHoursSpecification: {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: facts.openingHours.dayOfWeek,
-      opens: facts.openingHours.opens,
-      closes: facts.openingHours.closes,
-    },
     address: {
       "@type": "PostalAddress",
-      streetAddress: facts.address.street,
       addressLocality: facts.address.city,
       addressRegion: facts.address.region,
       postalCode: facts.address.postalCode,

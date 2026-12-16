@@ -63,7 +63,7 @@ export default function DefaultLayout({
                 for food and beverage companies.
               </p>
               <p className="text-default-500 text-sm mt-3 max-w-sm">
-                {siteConfig.addressLine}
+                Mailing address: {siteConfig.addressLine}
               </p>
               <p className="text-default-500 text-sm mt-2 max-w-sm">
                 {siteConfig.openingHours.display}. {siteConfig.serviceNote}

@@ -22,8 +22,12 @@ function organization() {
     logo: `${siteConfig.url}${siteConfig.ogImage}`,
     description: `${siteConfig.description} ${siteConfig.serviceNote}`,
     areaServed: "Southern California",
-    openingHours: siteConfig.openingHours,
-    address: siteConfig.address,
+    address: {
+      city: siteConfig.address.city,
+      region: siteConfig.address.region,
+      postalCode: siteConfig.address.postalCode,
+      country: siteConfig.address.country,
+    },
   });
 }
 
@@ -99,29 +103,23 @@ describe("formatMetaDescription", () => {
 describe("organizationJsonLdFrom", () => {
   it("matches the La Verne business facts", () => {
     const data = organization();
-    const hours = data.openingHoursSpecification;
+    const serialized = JSON.stringify(data);
 
+    assert.equal(data["@type"], "Organization");
     assert.equal(data.name, "Uncut Packaging");
     assert.equal(data.telephone, "+19094072028");
     assert.equal(data.foundingDate, "2021");
-    assert.equal(data.address.streetAddress, "3355 North White Avenue");
     assert.equal(data.address.addressLocality, "La Verne");
     assert.equal(data.address.addressRegion, "CA");
     assert.equal(data.address.postalCode, "91750");
+    assert.equal(data.address.addressCountry, "US");
+    assert.equal("streetAddress" in data.address, false);
     assert.equal(data.areaServed, "Southern California");
-    assert.equal(hours.opens, "07:00");
-    assert.equal(hours.closes, "18:00");
-    assert.deepEqual(hours.dayOfWeek, [
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-    ]);
     assert.match(data.description, /Delivery only/);
-    assert.equal(JSON.stringify(data).includes("Claremont"), false);
-    assert.equal(JSON.stringify(data).includes("Pomona"), false);
+    assert.equal(serialized.includes("3355"), false);
+    assert.equal(serialized.includes("LocalBusiness"), false);
+    assert.equal(serialized.includes("Claremont"), false);
+    assert.equal(serialized.includes("Pomona"), false);
   });
 });
 
