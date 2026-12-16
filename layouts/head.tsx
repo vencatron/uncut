@@ -2,7 +2,11 @@ import NextHead from "next/head";
 import { useRouter } from "next/router";
 
 import { siteConfig } from "@/config/site";
-import { absoluteUrl } from "@/lib/seo";
+import {
+  absoluteUrl,
+  formatDocumentTitle,
+  formatMetaDescription,
+} from "@/lib/seo";
 
 interface HeadProps {
   title?: string;
@@ -11,13 +15,6 @@ interface HeadProps {
   image?: string;
   ogType?: "website" | "product";
   jsonLd?: unknown;
-}
-
-function withSiteName(title: string | undefined): string {
-  if (!title) return siteConfig.name;
-  if (title.toLowerCase().includes(siteConfig.name.toLowerCase())) return title;
-
-  return `${title} | ${siteConfig.name}`;
 }
 
 function jsonLdBlocks(jsonLd: unknown): unknown[] {
@@ -35,8 +32,8 @@ export const Head = ({
   jsonLd,
 }: HeadProps) => {
   const router = useRouter();
-  const pageTitle = withSiteName(title);
-  const pageDescription = description || siteConfig.description;
+  const pageTitle = formatDocumentTitle(title);
+  const pageDescription = formatMetaDescription(description);
   const path =
     canonicalPath ?? router.asPath.split("#")[0]?.split("?")[0] ?? "/";
   const canonicalUrl = absoluteUrl(path || "/");

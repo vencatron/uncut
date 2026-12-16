@@ -1,7 +1,29 @@
+import {
+  formatDocumentTitle as formatTitle,
+  formatMetaDescription as formatDescription,
+  organizationJsonLdFrom,
+  shownOfferPrice,
+} from "./seo-text";
+
 import { siteConfig } from "@/config/site";
 import { getSalesPhone } from "@/lib/sales-phone";
 import { normalizeImages, normalizeVariants } from "@/lib/shopify-normalize";
 import { ShopifyProduct } from "@/types";
+
+export {
+  DESCRIPTION_MAX,
+  TITLE_MAX,
+  clampText,
+  sentenceCount,
+} from "./seo-text";
+
+export function formatDocumentTitle(title: string | undefined): string {
+  return formatTitle(title, siteConfig.name);
+}
+
+export function formatMetaDescription(description: string | undefined): string {
+  return formatDescription(description, siteConfig.description);
+}
 
 export function absoluteUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
@@ -24,25 +46,22 @@ export function stripHtml(value: string): string {
 export function organizationJsonLd() {
   const phone = getSalesPhone();
 
-  return {
-    "@context": "https://schema.org",
-    "@type": ["Organization", "LocalBusiness"],
+  return organizationJsonLdFrom({
     name: siteConfig.name,
     url: siteConfig.url,
     email: siteConfig.email,
     telephone: phone.telephone,
     foundingDate: siteConfig.foundingYear,
-    image: absoluteUrl(siteConfig.ogImage),
-    description: siteConfig.description,
+    logo: absoluteUrl(siteConfig.ogImage),
+    description: `${siteConfig.description} ${siteConfig.serviceNote}`,
+    areaServed: "Southern California",
     address: {
-      "@type": "PostalAddress",
-      streetAddress: siteConfig.address.street,
-      addressLocality: siteConfig.address.city,
-      addressRegion: siteConfig.address.region,
+      city: siteConfig.address.city,
+      region: siteConfig.address.region,
       postalCode: siteConfig.address.postalCode,
-      addressCountry: siteConfig.address.country,
+      country: siteConfig.address.country,
     },
-  };
+  });
 }
 
 export function faqPageJsonLd(faqs: { question: string; answer: string }[]) {
@@ -80,19 +99,19 @@ export function productJsonLd(
 ) {
   const images = normalizeImages(product?.images).map((image) => image.src);
   const variants = normalizeVariants(product?.variants);
-  const prices = variants
-    .filter((variant) => variant.available !== false)
-    .map((variant) => Number.parseFloat(variant.price))
-    .filter((price) => Number.isFinite(price) && price > 0);
-  const minPrice = prices.length ? Math.min(...prices) : null;
+  const selected =
+    variants.find((variant) => variant.available !== false) ?? variants[0];
+  const price = shownOfferPrice(variants);
   const inStock = variants.some((variant) => variant.available !== false);
-  const sku = variants.find((variant) => variant.sku)?.sku;
+  const sku = selected?.sku?.trim() || undefined;
+  const pageUrl = absoluteUrl(path);
 
   return {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.title,
     description,
+    url: pageUrl,
     image: images.length ? images : [absoluteUrl(siteConfig.ogImage)],
     sku: sku || undefined,
     brand: {
@@ -101,12 +120,17 @@ export function productJsonLd(
     },
     offers: {
       "@type": "Offer",
-      url: absoluteUrl(path),
+      url: pageUrl,
       priceCurrency: "USD",
-      ...(minPrice !== null ? { price: minPrice.toFixed(2) } : {}),
+      ...(price ? { price } : {}),
       availability: inStock
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
+      seller: {
+        "@type": "Organization",
+        name: siteConfig.name,
+        url: siteConfig.url,
+      },
     },
   };
 }

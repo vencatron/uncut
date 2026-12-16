@@ -6,7 +6,12 @@ import { Chip } from "@heroui/chip";
 import { Link } from "@heroui/link";
 
 import { ProductCard } from "@/components/ProductCard";
-import { title, subtitle } from "@/components/primitives";
+import { title } from "@/components/primitives";
+import {
+  BUYER_CATEGORIES,
+  categoryPath,
+  getBuyerCategory,
+} from "@/config/categories";
 import { siteConfig } from "@/config/site";
 import DefaultLayout from "@/layouts/default";
 import { getCollectionSeo } from "@/lib/shopify-storefront";
@@ -28,6 +33,7 @@ interface CollectionPageProps {
   pageDescription: string;
   intro: string;
   products: SlimProduct[];
+  quoteOnly: boolean;
 }
 
 export default function CollectionPage({
@@ -37,6 +43,7 @@ export default function CollectionPage({
   pageDescription,
   intro,
   products,
+  quoteOnly,
 }: CollectionPageProps) {
   return (
     <DefaultLayout
@@ -88,7 +95,9 @@ export default function CollectionPage({
             <span className={title({ size: "lg" })}>{label}</span>
           </h1>
           {intro ? (
-            <p className={subtitle({ class: "mt-4 max-w-xl" })}>{intro}</p>
+            <p className="mt-4 max-w-3xl text-base leading-relaxed text-default-600">
+              {intro}
+            </p>
           ) : null}
         </div>
 
@@ -106,8 +115,10 @@ export default function CollectionPage({
           </div>
         ) : (
           <div className="py-24 text-center">
-            <p className="text-default-400 text-sm uppercase tracking-wider">
-              No products found in this category.
+            <p className="text-default-500 text-sm leading-relaxed">
+              {quoteOnly
+                ? "Tell us the size and case count. We will quote it."
+                : "No products found in this category."}
             </p>
             <Button
               as={Link}
@@ -121,6 +132,29 @@ export default function CollectionPage({
           </div>
         )}
       </section>
+
+      <nav
+        aria-label="Other supplies"
+        className="border-t border-divider py-10"
+      >
+        <h2 className="text-sm font-bold uppercase tracking-wider text-default-400">
+          Other supplies
+        </h2>
+        <ul className="mt-4 flex flex-col gap-2">
+          {BUYER_CATEGORIES.filter(
+            (category) => category.handle !== handle,
+          ).map((category) => (
+            <li key={category.handle}>
+              <NextLink
+                className="text-sm font-semibold text-primary"
+                href={categoryPath(category.handle)}
+              >
+                {category.label}
+              </NextLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </DefaultLayout>
   );
 }
@@ -137,6 +171,7 @@ export const getStaticProps: GetStaticProps<CollectionPageProps> = async ({
   params,
 }) => {
   const handle = params?.handle as string;
+  const buyer = getBuyerCategory(handle);
   const known = COLLECTIONS.find((collection) => collection.handle === handle);
   let remote:
     | { handle: string; title: string; description: string }
@@ -156,7 +191,7 @@ export const getStaticProps: GetStaticProps<CollectionPageProps> = async ({
     shopifyFailed = true;
   }
 
-  if (!known && !remote && products.length === 0) {
+  if (!known && !buyer && !remote && products.length === 0) {
     const { resolveStorefrontRedirect } = await import(
       "@/lib/shopify-redirect.server"
     );
@@ -172,12 +207,19 @@ export const getStaticProps: GetStaticProps<CollectionPageProps> = async ({
     return { notFound: true, revalidate: 3600 };
   }
 
-  const label = known?.label ?? remote?.title ?? handle;
-  const intro = known?.description || stripHtml(remote?.description || "");
-  const seo = await getCollectionSeo(handle);
-  const pageTitle = seo?.title || label;
-  const pageDescription =
-    seo?.description || intro || `${label} from ${siteConfig.name}.`;
+  const label = buyer?.label ?? known?.label ?? remote?.title ?? handle;
+  const intro =
+    buyer?.intro || known?.description || stripHtml(remote?.description || "");
+  let pageTitle = buyer?.title || label;
+  let pageDescription =
+    buyer?.description || intro || `${label} from ${siteConfig.name}.`;
+
+  if (!buyer) {
+    const seo = await getCollectionSeo(handle);
+
+    if (seo?.title) pageTitle = seo.title;
+    if (seo?.description) pageDescription = seo.description;
+  }
 
   return {
     props: {
@@ -187,6 +229,7 @@ export const getStaticProps: GetStaticProps<CollectionPageProps> = async ({
       pageDescription,
       intro,
       products,
+      quoteOnly: buyer?.quoteOnly === true,
     },
     revalidate: shopifyFailed ? 60 : catalogRevalidateSeconds(),
   };

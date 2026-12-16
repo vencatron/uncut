@@ -1,6 +1,6 @@
 # Photo credits
 
-Stock photos in `public/brand/` are generic warehouse and delivery scenes. They are not photographs of Uncut Packaging or of 3355 North White Avenue. Pexels License: free for commercial use, no attribution required. https://www.pexels.com/license/
+Stock photos in `public/brand/` are generic warehouse and delivery scenes. They are not photographs of Uncut Packaging. Pexels License: free for commercial use, no attribution required. https://www.pexels.com/license/
 
 | File | Scene | Photographer | Source |
 | --- | --- | --- | --- |

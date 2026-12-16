@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
+import { BUYER_CATEGORIES } from "@/config/categories";
 import { INDUSTRIES } from "@/config/industries";
 import { siteConfig } from "@/config/site";
 import {
@@ -35,6 +36,7 @@ export default async function handler(
 
   const collectionHandles = new Set<string>([
     ...COLLECTIONS.map((collection) => collection.handle),
+    ...BUYER_CATEGORIES.map((category) => category.handle),
     ...remoteCollections.map((collection) => collection.handle),
   ]);
 

@@ -14,6 +14,7 @@ import NextLink from "next/link";
 import Image from "next/image";
 import clsx from "clsx";
 
+import { BUYER_CATEGORIES, categoryPath } from "@/config/categories";
 import { siteConfig } from "@/config/site";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { getSalesPhone } from "@/lib/sales-phone";
@@ -55,6 +56,25 @@ export const Navbar = () => {
               </NextLink>
             </NavbarItem>
           ))}
+          <NavbarItem>
+            <details className="relative">
+              <summary className="cursor-pointer list-none text-sm font-medium uppercase tracking-wide marker:content-none hover:text-primary [&::-webkit-details-marker]:hidden">
+                Supplies
+              </summary>
+              <ul className="absolute left-0 z-50 mt-3 w-80 border border-divider bg-background p-2 shadow-md">
+                {BUYER_CATEGORIES.map((category) => (
+                  <li key={category.handle}>
+                    <NextLink
+                      className="block px-3 py-2 text-sm font-medium hover:text-primary"
+                      href={categoryPath(category.handle)}
+                    >
+                      {category.label}
+                    </NextLink>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </NavbarItem>
         </div>
       </NavbarContent>
 
@@ -130,6 +150,23 @@ export const Navbar = () => {
                 size="lg"
               >
                 {item.label}
+              </Link>
+            </NavbarMenuItem>
+          ))}
+          <NavbarMenuItem>
+            <p className="px-2 pt-4 pb-2 text-xs font-bold uppercase tracking-widest text-default-400">
+              Supplies
+            </p>
+          </NavbarMenuItem>
+          {BUYER_CATEGORIES.map((category) => (
+            <NavbarMenuItem key={category.handle}>
+              <Link
+                className="w-full py-3 px-2 text-sm font-semibold border-b border-divider"
+                color="foreground"
+                href={categoryPath(category.handle)}
+                size="lg"
+              >
+                {category.label}
               </Link>
             </NavbarMenuItem>
           ))}

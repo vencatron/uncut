@@ -19,15 +19,16 @@ export function WarehouseSection({ images }: { images: BrandPhoto[] }) {
             </span>
           </h2>
           <p className="mt-4 text-base leading-relaxed text-default-500">
-            Established in {siteConfig.foundingYear}. Our warehouse is at{" "}
-            {siteConfig.addressLine}. From here we supply shrink wrap, machine
-            and hand tape, labels, PPE, janitorial supplies, and thermal
-            transfer overprint ribbons to food and beverage manufacturers.
+            Established in {siteConfig.foundingYear}. We are based in La Verne,
+            California, and deliver across Southern California. We supply shrink
+            wrap, machine and hand tape, labels, PPE, janitorial supplies, and
+            thermal transfer overprint ribbons to food and beverage
+            manufacturers.
           </p>
           {photos.length > 0 ? (
             <p className="mt-3 text-xs text-default-400">
               The photos are general warehouse and delivery scenes, not pictures
-              of the La Verne building.
+              of an Uncut Packaging location.
             </p>
           ) : null}
         </div>

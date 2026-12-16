@@ -66,7 +66,11 @@ export default function IndexPage({ categories, brand }: HomePageProps) {
   ];
 
   return (
-    <DefaultLayout canonicalPath="/" description={siteConfig.description}>
+    <DefaultLayout
+      canonicalPath="/"
+      description={siteConfig.description}
+      title={siteConfig.homeTitle}
+    >
       {/* Background */}
       <div aria-hidden className="fixed inset-0 -z-20 bg-[#FAFAFA]" />
       <div aria-hidden className="fixed inset-0 -z-10 pointer-events-none">
@@ -92,21 +96,21 @@ export default function IndexPage({ categories, brand }: HomePageProps) {
 
         {/* Content */}
         <Chip
-          className="relative z-10 text-xs font-semibold uppercase tracking-widest"
+          className="relative z-10 text-xs font-semibold tracking-wide"
           color="primary"
           radius="none"
           variant="bordered"
         >
-          PPE & Packaging Supplies
+          Protect Your Team. Ship with Confidence.
         </Chip>
         <div className="relative z-10 inline-block max-w-4xl">
           <h1 className={title({ fullWidth: true, size: "xl" })}>
             <span className={`${title({ size: "xl" })} text-white`}>
-              Protect Your Team.
+              Packaging and janitorial supplies
             </span>
             <br />
             <span className={title({ color: "steel", size: "xl" })}>
-              Ship with Confidence.
+              in La Verne, California.
             </span>
           </h1>
           <p
@@ -115,9 +119,9 @@ export default function IndexPage({ categories, brand }: HomePageProps) {
               class: "mx-auto mt-6 max-w-3xl text-center text-white/80",
             })}
           >
-            Shrink wrap, machine and hand tape, labels, PPE, janitorial
-            supplies, and thermal transfer overprint ribbons for food and
-            beverage manufacturers.
+            Stretch film, shrink wrap, machine and hand tape, labels, PPE,
+            janitorial supplies, paper towels and toilet tissue, and thermal
+            transfer overprint ribbons for businesses in Southern California.
           </p>
         </div>
         <div className="relative z-10 mt-4 flex flex-col sm:flex-row justify-center gap-4 w-full px-4 sm:px-0">

@@ -17,7 +17,7 @@ const values = [
   {
     icon: "◉",
     title: "Always In Stock",
-    desc: "We maintain deep inventory on the products you rely on most, so a production line is less likely to stop for a missing consumable.",
+    desc: "We keep popular items in stock, so a production line is less likely to stop for a missing consumable.",
   },
   {
     icon: "◆",
@@ -44,12 +44,12 @@ export default function AboutPage({ brand }: { brand: BrandImages }) {
   return (
     <DefaultLayout
       canonicalPath="/about"
-      description={`Learn about Uncut Packaging — a family-owned business established in 2021 at ${siteConfig.addressLine}, supplying PPE and packaging to businesses across Southern California.`}
+      description={siteConfig.aboutDescription}
       jsonLd={breadcrumbJsonLd([
         { name: "Home", path: "/" },
         { name: "About", path: "/about" },
       ])}
-      title="About Us"
+      title={siteConfig.aboutTitle}
     >
       {/* Background */}
       <div aria-hidden className="fixed inset-0 -z-20 bg-[#FAFAF9]" />
@@ -83,11 +83,10 @@ export default function AboutPage({ brand }: { brand: BrandImages }) {
               </span>
             </h1>
             <p className={subtitle({ class: "mt-5" })}>
-              We&apos;re a family-owned business in La Verne, California,
-              established in {siteConfig.foundingYear} at{" "}
-              {siteConfig.addressLine}. We take it personally when the supplies
-              you count on aren&apos;t there when you need them. That&apos;s
-              exactly why we started Uncut.
+              We&apos;re a family-owned business based in La Verne, California,
+              established in {siteConfig.foundingYear}. We take it personally
+              when the supplies you count on aren&apos;t there when you need
+              them. That&apos;s exactly why we started Uncut.
             </p>
             <div className="mt-8 max-w-xl border border-divider px-4 py-4">
               <TrustStrip variant="compact" />
@@ -119,10 +118,10 @@ export default function AboutPage({ brand }: { brand: BrandImages }) {
               necessity. We watched too many local companies scrambling for
               basic PPE and packaging supplies, waiting weeks on backorders or
               overpaying just to get what they needed in a hurry. We&apos;re
-              rooted in La Verne, at {siteConfig.addressLine}, a community that
-              taught us what it means to show up for your neighbors. So we built
-              something we&apos;d want to buy from ourselves: a reliable
-              supplier that actually keeps things in stock.
+              rooted in La Verne, a community that taught us what it means to
+              show up for your neighbors. So we built something we&apos;d want
+              to buy from ourselves: a reliable supplier that actually keeps
+              things in stock.
             </p>
             <p>
               We stock the consumables large food and beverage companies run
@@ -130,8 +129,8 @@ export default function AboutPage({ brand }: { brand: BrandImages }) {
               janitorial supplies, and thermal transfer overprint ribbons. We
               only carry products we can stand behind. Today we serve schools,
               medical clinics, warehouses, manufacturers, and small businesses
-              across Southern California. We keep our inventory deep so you can
-              order in bulk, get fair pricing, and move on with your day. No
+              across Southern California. We keep popular items in stock so you
+              can order in bulk, get fair pricing, and move on with your day. No
               runaround, no waiting on a callback that never comes.
             </p>
           </div>

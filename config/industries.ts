@@ -185,7 +185,7 @@ const ribbonCertLine =
 export function quoteFaq(): IndustryFaq {
   return {
     question: "How do I request a quote?",
-    answer: `Use the quote form or email ${siteConfig.email}. Uncut Packaging was established in ${siteConfig.foundingYear} and is located at ${siteConfig.addressLine}.`,
+    answer: `Use the quote form or email ${siteConfig.email}. Uncut Packaging was established in ${siteConfig.foundingYear} and is based in La Verne, CA.`,
   };
 }
 
@@ -198,7 +198,7 @@ export const INDEX_FAQS: IndustryFaq[] = [
   {
     question: "Where are janitorial supplies in the catalog?",
     answer:
-      "There is no janitorial collection. The blue vinyl powder-free glove listing names sanitation and janitorial services. Lens cleaning towelettes and 8 oz and 16 oz stations are listed under Head & Eye.",
+      "The janitorial supplies page lists blue vinyl powder-free gloves, whose listing names sanitation and janitorial services, and lens cleaning towelettes and 8 oz and 16 oz stations. Paper towels, toilet tissue, and toilet seat covers are quoted by the case. They are not separate product listings.",
   },
   {
     question: "What pallet film is listed?",
@@ -496,7 +496,7 @@ export const INDUSTRIES: Industry[] = [
       "Machine and hand tape, pallet film, labels, coding ribbon, and PPE for co-packers and distribution. Uncut Packaging, La Verne, CA.",
     headlineLead: "Co-packers & ",
     headlineAccent: "distribution.",
-    lede: "Co-pack and distribution floors switch pack patterns more than they switch products: machine and hand tape, a pallet load, a label, a code. Janitorial use is not its own collection. It is named on the blue vinyl glove listing, next to sanitation and food processing.",
+    lede: "Co-pack and distribution floors switch pack patterns more than they switch products: machine and hand tape, a pallet load, a label, a code. Janitorial supplies have their own page. The blue vinyl glove listing names sanitation and janitorial services, next to food processing.",
     painPoints: [
       {
         title: "Line uptime",
@@ -538,7 +538,7 @@ export const INDUSTRIES: Industry[] = [
       {
         question: "Is there a janitorial collection?",
         answer:
-          "No. Blue vinyl powder-free gloves say USDA compliant and name food processing, sanitation, and janitorial services. Lens cleaning is listed as towelettes and as 8 oz and 16 oz stations under Head & Eye.",
+          "Yes. The janitorial supplies page lists blue vinyl powder-free gloves, whose listing names sanitation and janitorial services, and lens cleaning towelettes and stations. Paper towels, toilet tissue, and other janitorial items are quoted by the case.",
       },
       {
         question: "What does the eyewear listing say?",

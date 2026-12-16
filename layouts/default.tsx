@@ -6,6 +6,7 @@ import { Head } from "./head";
 import { Navbar } from "@/components/navbar";
 import { TalkToRep } from "@/components/TalkToRep";
 import { TrustStrip } from "@/components/TrustStrip";
+import { BUYER_CATEGORIES, categoryPath } from "@/config/categories";
 import { siteConfig } from "@/config/site";
 import { organizationJsonLd } from "@/lib/seo";
 import { getSalesPhone } from "@/lib/sales-phone";
@@ -51,24 +52,43 @@ export default function DefaultLayout({
       </main>
       <footer className="w-full mt-20 border-t border-divider bg-background/90 backdrop-blur-sm">
         <div className="container mx-auto max-w-7xl px-6 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div className="col-span-1 md:col-span-2">
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
               <p className="font-bold tracking-widest uppercase text-foreground mb-2">
                 Uncut Packaging
               </p>
               <p className="text-default-500 text-sm max-w-sm">
-                Shrink wrap, machine and hand tape, labels, PPE, janitorial
-                supplies, and thermal transfer overprint ribbons for food and
-                beverage companies.
+                Stretch film, machine and hand tape, labels, PPE, janitorial
+                supplies, paper products, and thermal transfer overprint ribbons
+                for food and beverage companies.
               </p>
               <p className="text-default-500 text-sm mt-3 max-w-sm">
-                {siteConfig.addressLine}
+                Mailing address: {siteConfig.addressLine}
+              </p>
+              <p className="text-default-500 text-sm mt-2 max-w-sm">
+                {siteConfig.openingHours.display}. {siteConfig.serviceNote}
               </p>
               <div className="mt-4 max-w-sm">
                 <TrustStrip variant="compact" />
               </div>
             </div>
-            <div>
+            <nav aria-label="Supplies">
+              <p className="font-semibold text-sm uppercase tracking-wider text-default-400 mb-4">
+                Supplies
+              </p>
+              <div className="flex flex-col gap-2">
+                {BUYER_CATEGORIES.map((category) => (
+                  <Link
+                    key={category.handle}
+                    className="text-sm text-default-500 hover:text-primary transition-colors"
+                    href={categoryPath(category.handle)}
+                  >
+                    {category.label}
+                  </Link>
+                ))}
+              </div>
+            </nav>
+            <nav aria-label="Footer">
               <p className="font-semibold text-sm uppercase tracking-wider text-default-400 mb-4">
                 Navigation
               </p>
@@ -83,7 +103,7 @@ export default function DefaultLayout({
                   </Link>
                 ))}
               </div>
-            </div>
+            </nav>
             <div>
               <p className="font-semibold text-sm uppercase tracking-wider text-default-400 mb-4">
                 Contact

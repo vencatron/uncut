@@ -1,20 +1,19 @@
 import type { GetStaticProps } from "next";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/router";
+import NextLink from "next/link";
 import { Link } from "@heroui/link";
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 
 import { ProductCard } from "@/components/ProductCard";
 import { title, subtitle } from "@/components/primitives";
+import { BUYER_CATEGORIES, categoryPath } from "@/config/categories";
 import DefaultLayout from "@/layouts/default";
 import { siteConfig } from "@/config/site";
 import {
   catalogRevalidateSeconds,
   getAllCategorizedProducts,
   slimCollection,
-  COLLECTIONS,
 } from "@/lib/shopify";
 import { SlimProduct, SlimProductCollection } from "@/types";
 
@@ -28,32 +27,6 @@ interface DisplayProduct extends SlimProduct {
 }
 
 export default function ProductsPage({ categories }: ProductsPageProps) {
-  const router = useRouter();
-  const [activeCategory, setActiveCategory] = useState<string>("all");
-
-  // Sync filter with URL query param on mount / navigation
-  useEffect(() => {
-    if (router.isReady) {
-      const q = router.query.category;
-      const handle = typeof q === "string" ? q : "all";
-      const valid = COLLECTIONS.some((c) => c.handle === handle);
-
-      setActiveCategory(valid ? handle : "all");
-    }
-  }, [router.isReady, router.query.category]);
-
-  function handleFilterChange(handle: string) {
-    setActiveCategory(handle);
-    router.replace(
-      {
-        pathname: "/products",
-        query: handle !== "all" ? { category: handle } : {},
-      },
-      undefined,
-      { shallow: true },
-    );
-  }
-
   // Build a deduplicated flat product list with category metadata
   const allProducts: DisplayProduct[] = [];
   const seen = new Set<number>();
@@ -71,20 +44,11 @@ export default function ProductsPage({ categories }: ProductsPageProps) {
     }
   }
 
-  const displayedProducts =
-    activeCategory === "all"
-      ? allProducts
-      : allProducts.filter((p) => p.categoryHandle === activeCategory);
-
-  const activeCollectionMeta = COLLECTIONS.find(
-    (c) => c.handle === activeCategory,
-  );
-
   return (
     <DefaultLayout
       canonicalPath="/products"
-      description="Browse shrink wrap, machine and hand tape, labels, PPE, janitorial supplies, and thermal transfer overprint ribbons from Uncut Packaging in La Verne, CA."
-      title="Products"
+      description={siteConfig.productsDescription}
+      title={siteConfig.productsTitle}
     >
       {/* Background */}
       <div aria-hidden className="fixed inset-0 -z-20 bg-[#FAFAFA]" />
@@ -109,52 +73,31 @@ export default function ProductsPage({ categories }: ProductsPageProps) {
               Products
             </span>
           </h1>
-          <p className={subtitle({ class: "mt-4 max-w-xl" })}>
-            {activeCategory === "all"
-              ? "PPE, protective equipment, tape, and packaging supplies — all in one place."
-              : (activeCollectionMeta?.description ?? "")}
+          <p className={subtitle({ class: "mt-4 max-w-3xl" })}>
+            Stretch film, machine and hand tape, labels, PPE, janitorial
+            supplies, paper products, and thermal transfer overprint ribbons.
           </p>
         </div>
 
-        {/* Category Filter */}
-        <div className="-mx-6 px-6 mb-10 border-b border-divider pb-6 overflow-x-auto scrollbar-hide">
-          <div className="flex gap-2 min-w-max sm:flex-wrap sm:min-w-0">
-            <Button
-              className="text-xs font-bold uppercase tracking-wider shrink-0 h-11"
-              color={activeCategory === "all" ? "primary" : "default"}
-              radius="none"
-              size="md"
-              variant={activeCategory === "all" ? "solid" : "bordered"}
-              onPress={() => handleFilterChange("all")}
-            >
-              All ({allProducts.length})
-            </Button>
-            {COLLECTIONS.map((col) => {
-              const cat = categories.find((c) => c.handle === col.handle);
-              const count = cat?.products.length ?? 0;
-              const isActive = activeCategory === col.handle;
-
-              return (
-                <Button
-                  key={col.handle}
-                  className="text-xs font-bold uppercase tracking-wider shrink-0 h-11"
-                  color={isActive ? "primary" : "default"}
-                  radius="none"
-                  size="md"
-                  variant={isActive ? "solid" : "bordered"}
-                  onPress={() => handleFilterChange(col.handle)}
+        <nav aria-label="Supplies" className="mb-10">
+          <ul className="flex flex-col gap-2">
+            {BUYER_CATEGORIES.map((category) => (
+              <li key={category.handle}>
+                <NextLink
+                  className="text-sm font-semibold text-primary"
+                  href={categoryPath(category.handle)}
                 >
-                  {col.label} ({count})
-                </Button>
-              );
-            })}
-          </div>
-        </div>
+                  {category.label}
+                </NextLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         {/* Grid */}
-        {displayedProducts.length > 0 ? (
+        {allProducts.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {displayedProducts.map((product) => (
+            {allProducts.map((product) => (
               <ProductCard
                 key={product.id}
                 handle={product.handle}
